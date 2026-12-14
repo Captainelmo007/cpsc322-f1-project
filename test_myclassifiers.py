@@ -13,7 +13,7 @@ import numpy as np
 from mysklearn.myclassifiers import MyDecisionTreeClassifier,\
     MyKNeighborsClassifier,\
     MyDummyClassifier,\
-    MyNaiveBayesClassifier
+    MyNaiveBayesClassifier,    MyRandomForestClassifier
 
 # interview dataset (14 instances, traced in class)
 header_interview = ["level", "lang", "tweets", "phd", "interviewed_well"]
@@ -418,3 +418,56 @@ def test_decision_tree_classifier_predict_unseen_value():
     # "maybe" is not a value of att2 (Senior subtree): majority of that subtree (False 3, True 2)
     X_test = [["Intern", "Java", "yes", "no"], ["Senior", "Java", "maybe", "no"]]
     assert tree_clf.predict(X_test) == ["True", "False"]
+
+# ---------------------------------------------------------------- final project: random forest
+# interview dataset with N = 20 trees, M = 7 kept, F = 2 attributes per node
+def majority_label(labels):
+    """Most frequent label; ties go to the alphabetically first label."""
+    return sorted(set(labels), key=lambda label: (-labels.count(label), label))[0]
+
+def test_random_forest_classifier_fit():
+    rf_clf = MyRandomForestClassifier(N=20, M=7, F=2, random_state=0)
+    rf_clf.fit(X_train_interview, y_train_interview)
+
+    # N trees are generated, each with a validation (out of bag) accuracy
+    assert len(rf_clf.candidate_accuracies) == 20
+    for accuracy in rf_clf.candidate_accuracies:
+        assert 0.0 <= accuracy <= 1.0
+
+    # the forest keeps the M most accurate of the N trees, best first
+    assert len(rf_clf.trees) == 7
+    assert rf_clf.tree_accuracies == sorted(rf_clf.candidate_accuracies, reverse=True)[:7]
+
+    # every tree is a decision tree that picks from F random attributes at each node
+    for tree_clf in rf_clf.trees:
+        assert isinstance(tree_clf, MyDecisionTreeClassifier)
+        assert tree_clf.max_features == 2
+        assert tree_clf.tree is not None
+
+    # the trees are built from different bootstrap samples, so they are not all the same
+    assert len({str(tree_clf.tree) for tree_clf in rf_clf.trees}) > 1
+
+    # the same random_state gives the same forest
+    rf_clf2 = MyRandomForestClassifier(N=20, M=7, F=2, random_state=0)
+    rf_clf2.fit(X_train_interview, y_train_interview)
+    assert [t.tree for t in rf_clf.trees] == [t.tree for t in rf_clf2.trees]
+    assert rf_clf.candidate_accuracies == rf_clf2.candidate_accuracies
+
+def test_random_forest_classifier_predict():
+    rf_clf = MyRandomForestClassifier(N=20, M=7, F=2, random_state=0)
+    rf_clf.fit(X_train_interview, y_train_interview)
+    X_test = [["Junior", "Java", "yes", "no"], ["Junior", "Java", "yes", "yes"],
+              ["Mid", "Python", "no", "no"], ["Senior", "R", "yes", "yes"]]
+
+    # each prediction is the simple majority vote of the M trees in the forest
+    y_predicted = rf_clf.predict(X_test)
+    assert len(y_predicted) == len(X_test)
+    tree_predictions = [tree_clf.predict(X_test) for tree_clf in rf_clf.trees]
+    for i, prediction in enumerate(y_predicted):
+        votes = [predictions[i] for predictions in tree_predictions]
+        assert prediction == majority_label(votes)
+
+    # if every training instance has the same label, the forest predicts that label
+    rf_clf = MyRandomForestClassifier(N=5, M=3, F=2, random_state=1)
+    rf_clf.fit(X_train_interview, ["True"] * len(X_train_interview))
+    assert rf_clf.predict(X_test) == ["True"] * len(X_test)

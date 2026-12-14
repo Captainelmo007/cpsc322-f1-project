@@ -8,6 +8,8 @@ Description: Defines the MyDecisionTreeClassifier class, a TDIDT decision tree
     the tree, make predictions, and print the inferred decision rules.
 """
 
+import numpy as np
+
 from mysklearn import myutils
 
 
@@ -20,20 +22,31 @@ class MyDecisionTreeClassifier:
         y_train(list of obj): The target y values (parallel to X_train).
             The shape of y_train is n_samples
         tree(nested list): The extracted tree model.
+        max_features(int or None): F, the number of randomly chosen remaining attributes
+            considered at each node (None to consider all of them, a normal decision tree)
+        random_state(int or None): Seed for choosing the random attribute subsets
 
     Notes:
         Loosely based on sklearn's DecisionTreeClassifier:
             https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeClassifier.html
         Terminology: instance = sample = row and attribute = feature = column
     """
-    def __init__(self):
+    def __init__(self, max_features=None, random_state=None):
         """Initializer for MyDecisionTreeClassifier.
+
+        Args:
+            max_features(int or None): F, the number of randomly chosen remaining attributes
+                to consider at each node (None to consider all of them)
+            random_state(int or None): Seed for choosing the random attribute subsets
         """
         self.X_train = None
         self.y_train = None
         self.tree = None
         self.header = None
         self.attribute_domains = None
+        self.max_features = max_features
+        self.random_state = random_state
+        self.rng = None
 
     def fit(self, X_train, y_train):
         """Fits a decision tree classifier to X_train and y_train using the TDIDT
@@ -57,6 +70,7 @@ class MyDecisionTreeClassifier:
         self.y_train = y_train
         self.header = [f"att{i}" for i in range(len(X_train[0]))]
         self.attribute_domains = myutils.get_attribute_domains(X_train, self.header)
+        self.rng = np.random.default_rng(self.random_state)
         train = [X_train[i] + [y_train[i]] for i in range(len(X_train))]
         available_attributes = self.header.copy()
         self.tree = self.tdidt(train, available_attributes, len(train))
@@ -82,8 +96,11 @@ class MyDecisionTreeClassifier:
             instance(list of obj): One test instance
 
         Returns:
-            obj: The predicted class label (None if the instance has a value
-                not seen in training)
+            obj: The predicted class label
+
+        Notes:
+            If the instance has a value the tree never saw for the split attribute, the
+                prediction is the majority class of the training instances under this node.
         """
         if tree[0] == "Leaf":
             return tree[1]
@@ -91,7 +108,7 @@ class MyDecisionTreeClassifier:
         for value_list in tree[2:]:
             if value_list[1] == instance[att_index]:
                 return self.tdidt_predict(value_list[2], instance)
-        return None
+        return myutils.most_common_label(myutils.count_leaf_labels(tree))
     def print_decision_rules(self, attribute_names=None, class_name="class"):
         """Prints the decision rules from the tree in the format
         "IF att == val AND ... THEN class = label", one rule on each line.
@@ -158,7 +175,11 @@ class MyDecisionTreeClassifier:
         Returns:
             list: The subtree (nested list) for current_instances
         """
-        split_attribute = myutils.select_attribute(current_instances, available_attributes, self.header, self.attribute_domains)
+        if self.max_features is None:
+            candidates = available_attributes
+        else:
+            candidates = myutils.select_random_attributes(available_attributes, self.max_features, self.rng)
+        split_attribute = myutils.select_attribute(current_instances, candidates, self.header, self.attribute_domains)
         available_attributes.remove(split_attribute)
         tree = ["Attribute", split_attribute]
         att_index = self.header.index(split_attribute)

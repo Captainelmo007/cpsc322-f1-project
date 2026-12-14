@@ -152,12 +152,22 @@ def get_attribute_domains(X, header):
     return domains
 
 def partition_instances(instances, att_index, att_domain):
-    partitions = {}
-    for att_value in att_domain:
-        partitions[att_value] = []
-        for instance in instances:
-            if instance[att_index] == att_value:
-                partitions[att_value].append(instance)
+    """Groups instances by their value of one attribute.
+
+    Args:
+        instances(list of list of obj): The instances to partition
+        att_index(int): The column index of the attribute to partition on
+        att_domain(list of obj): Every value of the attribute (sets the key order)
+
+    Returns:
+        dict: {attribute value: list of instances with that value}, one key per
+            domain value (empty list if no instance has that value)
+    """
+    partitions = {att_value: [] for att_value in att_domain}
+    for instance in instances:
+        value = instance[att_index]
+        if value in partitions:
+            partitions[value].append(instance)
     return partitions
 
 def compute_entropy(instances):
@@ -202,6 +212,57 @@ def majority_vote(instances):
         counts[label] = counts.get(label, 0) + 1
     best_label = None
     for label in sorted(counts):
+        if best_label is None or counts[label] > counts[best_label]:
+            best_label = label
+    return best_label
+
+def select_random_attributes(available_attributes, n_attributes, rng):
+    """Randomly chooses F of the available attributes as split candidates (random forest).
+
+    Args:
+        available_attributes(list of str): The attributes not yet used on this branch
+        n_attributes(int): F, the number of candidate attributes to choose
+        rng(numpy.random.Generator): The random number generator to use
+
+    Returns:
+        list of str: F distinct attributes, or all of them (in their original order)
+            if F >= the number available
+    """
+    if n_attributes >= len(available_attributes):
+        return list(available_attributes)
+    chosen = rng.choice(len(available_attributes), size=n_attributes, replace=False)
+    return [available_attributes[int(i)] for i in chosen]
+
+def count_leaf_labels(tree, counts=None):
+    """Adds up the instance counts of every leaf in a decision (sub)tree by class label.
+
+    Args:
+        tree(nested list): A decision tree or subtree in the nested list representation
+        counts(dict or None): Running totals (None to start a new count)
+
+    Returns:
+        dict: {class label: number of training instances in leaves with that label}
+    """
+    if counts is None:
+        counts = {}
+    if tree[0] == "Leaf":
+        counts[tree[1]] = counts.get(tree[1], 0) + tree[2]
+    else:
+        for value_list in tree[2:]:
+            count_leaf_labels(value_list[2], counts)
+    return counts
+
+def most_common_label(counts):
+    """Returns the label with the highest count; ties go to the alphabetically first label.
+
+    Args:
+        counts(dict): {class label: count}
+
+    Returns:
+        obj: The label with the highest count
+    """
+    best_label = None
+    for label in sorted(counts, key=str):
         if best_label is None or counts[label] > counts[best_label]:
             best_label = label
     return best_label

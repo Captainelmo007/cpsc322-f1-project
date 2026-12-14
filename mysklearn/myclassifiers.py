@@ -258,17 +258,17 @@ class MyKNeighborsClassifier:
             neighbor_indices(list of list of int): 2D list of k nearest neighbor
                 indices in X_train (parallel to distances)
         """
+        # numpy computes the distances to every training instance at once (much faster
+        # than a Python loop on thousands of instances); a stable sort breaks distance
+        # ties by the lower training index, the same as sorting (distance, index) pairs
+        train = np.asarray(self.X_train, dtype=float)
         dist = []
         neighbor_indices = []
         for test_row in X_test:
-            row_dists = []
-            for train_index, train_row in enumerate(self.X_train):
-                d_temp = myutils.compute_euclidean_distance(test_row, train_row)
-                row_dists.append((d_temp, train_index))
-            row_dists.sort()
-            top_k = row_dists[:self.n_neighbors]
-            dist.append([d_temp for d_temp, index in top_k])
-            neighbor_indices.append([index for d_temp, index in top_k])
+            row_dists = np.sqrt(((train - np.asarray(test_row, dtype=float)) ** 2).sum(axis=1))
+            top_k = np.argsort(row_dists, kind="stable")[:self.n_neighbors]
+            dist.append([float(row_dists[i]) for i in top_k])
+            neighbor_indices.append([int(i) for i in top_k])
         return dist, neighbor_indices
     def predict(self, X_test):
         """Makes predictions for test instances in X_test.

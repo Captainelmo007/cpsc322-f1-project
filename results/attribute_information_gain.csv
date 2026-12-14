@@ -1,0 +1,10 @@
+attribute,information_gain,n_values
+grid,0.242,6
+qualifying_position,0.2412,6
+constructor_standing,0.1844,5
+constructor,0.1565,35
+driver_age,0.0055,4
+year,0.0003,4
+circuit,0.0001,38
+round,0.0,4
+home_race,0.0,2

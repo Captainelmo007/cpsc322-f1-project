@@ -243,6 +243,10 @@ F1_ATTRIBUTES = ["grid", "qualifying_position", "constructor", "circuit", "year"
 # attributes with a meaningful numeric distance (kNN); constructor and circuit are names
 F1_NUMERIC_ATTRIBUTES = ["grid", "qualifying_position", "constructor_standing", "driver_age",
                          "year", "round", "home_race"]
+# chosen by feature_selection.py: drops the attributes with almost no information gain
+# (circuit, year, round, home_race) and qualifying_position (nearly the same as grid)
+F1_SELECTED_ATTRIBUTES = ["grid", "constructor", "constructor_standing", "driver_age"]
+F1_LABELS = ["yes", "no"] # podium label order for confusion matrices ("yes" = positive class)
 F1_MISSING = "\\N"
 
 # driver nationality -> circuit countries that count as that driver's home race
@@ -256,6 +260,32 @@ F1_HOME_COUNTRIES = {
     "Monegasque": {"Monaco"}, "Portuguese": {"Portugal"}, "Russian": {"Russia"},
     "Spanish": {"Spain"},
 }
+
+def write_csv(filename, header, rows):
+    """Writes a header row and data rows to a CSV file (floats rounded to 4 decimals)."""
+    with open(filename, "w", newline="", encoding="utf-8") as outfile:
+        writer = csv.writer(outfile)
+        writer.writerow(header)
+        for row in rows:
+            writer.writerow([round(v, 4) if isinstance(v, float) else v for v in row])
+
+def information_gain(X, y, att_index):
+    """Computes the information gain (entropy reduction) of splitting on one categorical attribute.
+
+    Args:
+        X(list of list of obj): The instances
+        y(list of obj): The class labels (parallel to X)
+        att_index(int): The column of the attribute
+
+    Returns:
+        float: H(y) - E_new, where E_new is the weighted entropy of the attribute's partitions
+    """
+    instances = [row + [label] for row, label in zip(X, y)]
+    domain = sorted(set(row[att_index] for row in X), key=str)
+    partitions = partition_instances(instances, att_index, domain)
+    e_new = sum(len(part) / len(instances) * compute_entropy(part)
+                for part in partitions.values() if part)
+    return compute_entropy(instances) - e_new
 
 def read_csv_dicts(filename):
     """Reads a CSV file with a header row into a list of dictionaries (one per row)."""

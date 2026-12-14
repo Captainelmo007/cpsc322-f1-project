@@ -1,0 +1,25 @@
+subset,attributes,classifier,accuracy,accuracy_std,podium_precision,podium_recall,podium_f1
+all 9 attributes,grid qualifying_position constructor circuit year round driver_age home_race constructor_standing,decision tree,0.8994,0.0042,0.6839,0.557,0.6136
+all 9 attributes,grid qualifying_position constructor circuit year round driver_age home_race constructor_standing,naive bayes,0.8724,0.006,0.5365,0.8243,0.6498
+all 9 attributes,grid qualifying_position constructor circuit year round driver_age home_race constructor_standing,random forest,0.904,0.0014,0.7083,0.5673,0.6286
+all 9 attributes,grid qualifying_position constructor circuit year round driver_age home_race constructor_standing,"knn (k=15, numeric attributes only)",0.8983,0.0021,0.6839,0.5425,0.6047
+"drop circuit, year, round, home_race",grid qualifying_position constructor driver_age constructor_standing,decision tree,0.9047,0.0028,0.6985,0.5921,0.6402
+"drop circuit, year, round, home_race",grid qualifying_position constructor driver_age constructor_standing,naive bayes,0.873,0.0065,0.5381,0.8266,0.6516
+"drop circuit, year, round, home_race",grid qualifying_position constructor driver_age constructor_standing,random forest,0.9037,0.001,0.7021,0.5729,0.6303
+"drop circuit, year, round, home_race",grid qualifying_position constructor driver_age constructor_standing,"knn (k=15, numeric attributes only)",0.8991,0.0008,0.6849,0.5519,0.6108
+... and drop qualifying_position (selected),grid constructor constructor_standing driver_age,decision tree,0.9046,0.0029,0.7075,0.5771,0.6324
+... and drop qualifying_position (selected),grid constructor constructor_standing driver_age,naive bayes,0.8738,0.0041,0.5437,0.7603,0.6338
+... and drop qualifying_position (selected),grid constructor constructor_standing driver_age,random forest,0.9072,0.0019,0.7041,0.6117,0.6541
+... and drop qualifying_position (selected),grid constructor constructor_standing driver_age,"knn (k=15, numeric attributes only)",0.9007,0.0021,0.693,0.5556,0.6164
+"grid, constructor, constructor_standing",grid constructor constructor_standing,decision tree,0.9046,0.0029,0.7081,0.5766,0.6324
+"grid, constructor, constructor_standing",grid constructor constructor_standing,naive bayes,0.8755,0.0049,0.5486,0.7533,0.6346
+"grid, constructor, constructor_standing",grid constructor constructor_standing,random forest,0.9062,0.0014,0.7049,0.5972,0.6461
+"grid, constructor, constructor_standing",grid constructor constructor_standing,"knn (k=15, numeric attributes only)",0.906,0.0021,0.7091,0.5883,0.6419
+"grid, constructor_standing",grid constructor_standing,decision tree,0.9062,0.0014,0.7161,0.5743,0.6372
+"grid, constructor_standing",grid constructor_standing,naive bayes,0.8887,0.0037,0.5953,0.7047,0.6452
+"grid, constructor_standing",grid constructor_standing,random forest,0.9064,0.0023,0.714,0.5804,0.6401
+"grid, constructor_standing",grid constructor_standing,"knn (k=15, numeric attributes only)",0.906,0.0021,0.7091,0.5883,0.6419
+grid only,grid,decision tree,0.9004,0.0007,0.7034,0.5449,0.6076
+grid only,grid,naive bayes,0.9009,0.001,0.687,0.5818,0.6251
+grid only,grid,random forest,0.9009,0.001,0.687,0.5818,0.6251
+grid only,grid,"knn (k=15, numeric attributes only)",0.8999,0.0003,0.7291,0.4818,0.5799

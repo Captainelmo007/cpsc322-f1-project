@@ -53,3 +53,13 @@ def test_bin_year():
 def test_bin_round():
     assert [myutils.bin_round(r) for r in [1, 6, 7, 12, 13, 18, 19, 24]] == \
         ["1-6", "1-6", "7-12", "7-12", "13-18", "13-18", "19+", "19+"]
+
+def test_information_gain():
+    # interview dataset attribute "level" (traced in class): H = 0.940, E_new = 0.694
+    X = [["Senior"], ["Senior"], ["Mid"], ["Junior"], ["Junior"], ["Junior"], ["Mid"],
+         ["Senior"], ["Senior"], ["Junior"], ["Senior"], ["Mid"], ["Mid"], ["Junior"]]
+    y = ["False", "False", "True", "True", "True", "False", "True",
+         "False", "True", "True", "True", "True", "True", "False"]
+    assert np.isclose(myutils.information_gain(X, y, 0), 0.940 - 0.694, atol=1e-3)
+    # an attribute with one value gives no information
+    assert np.isclose(myutils.information_gain([["a"]] * 14, y, 0), 0.0)

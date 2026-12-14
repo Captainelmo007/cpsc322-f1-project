@@ -1,0 +1,32 @@
+Confusion matrices summed over 5 random stratified splits (14910 test predictions in total).
+Rows = actual class, columns = predicted class.
+
+Dummy (most frequent)
+                pred yes   pred no
+    actual yes         0      2140
+     actual no         0     12770
+accuracy 0.856, podium precision 0.000, recall 0.000, F1 0.000
+
+kNN (k = 31)
+                pred yes   pred no
+    actual yes      1196       944
+     actual no       506     12264
+accuracy 0.903, podium precision 0.703, recall 0.559, F1 0.623
+
+Naive Bayes
+                pred yes   pred no
+    actual yes      1627       513
+     actual no      1368     11402
+accuracy 0.874, podium precision 0.544, recall 0.760, F1 0.634
+
+Decision tree
+                pred yes   pred no
+    actual yes      1235       905
+     actual no       518     12252
+accuracy 0.905, podium precision 0.708, recall 0.577, F1 0.632
+
+Random forest (N = 50, M = 5, F = 3)
+                pred yes   pred no
+    actual yes      1346       794
+     actual no       575     12195
+accuracy 0.908, podium precision 0.701, recall 0.629, F1 0.663

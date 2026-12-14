@@ -5,8 +5,12 @@ Final Project: F1 Podium Prediction
 Date: 12/14/2026
 Description: Reusable helper functions for the mysklearn package: min-max
     normalization, accuracy, entropy-based attribute selection and partitioning for
-    decision trees, and random attribute selection and voting for random forests.
+    decision trees, random attribute selection and voting for random forests, and
+    loading, deriving, and discretizing the F1 dataset attributes.
 """
+
+import csv
+from datetime import date
 
 import numpy as np
 
@@ -232,3 +236,198 @@ def most_common_label(counts):
         if best_label is None or counts[label] > counts[best_label]:
             best_label = label
     return best_label
+
+# ---------------------------------------------------------------- F1 dataset
+F1_ATTRIBUTES = ["grid", "qualifying_position", "constructor", "circuit", "year",
+                 "round", "driver_age", "home_race", "constructor_standing"]
+# attributes with a meaningful numeric distance (kNN); constructor and circuit are names
+F1_NUMERIC_ATTRIBUTES = ["grid", "qualifying_position", "constructor_standing", "driver_age",
+                         "year", "round", "home_race"]
+F1_MISSING = "\\N"
+
+# driver nationality -> circuit countries that count as that driver's home race
+F1_HOME_COUNTRIES = {
+    "American": {"USA", "United States"}, "Argentinian": {"Argentina"},
+    "Australian": {"Australia"}, "Austrian": {"Austria"}, "Belgian": {"Belgium"},
+    "Brazilian": {"Brazil"}, "British": {"UK"}, "Canadian": {"Canada"},
+    "Chinese": {"China"}, "Dutch": {"Netherlands"}, "French": {"France"},
+    "German": {"Germany"}, "Hungarian": {"Hungary"}, "Indian": {"India"},
+    "Italian": {"Italy"}, "Japanese": {"Japan"}, "Mexican": {"Mexico"},
+    "Monegasque": {"Monaco"}, "Portuguese": {"Portugal"}, "Russian": {"Russia"},
+    "Spanish": {"Spain"},
+}
+
+def read_csv_dicts(filename):
+    """Reads a CSV file with a header row into a list of dictionaries (one per row)."""
+    with open(filename, newline="", encoding="utf-8") as infile:
+        return list(csv.DictReader(infile))
+
+def load_f1_instances(data_dir="data", first_year=2003, last_year=2024):
+    """Loads one instance per driver per race with the raw (undiscretized) attributes.
+
+    Args:
+        data_dir(str): Folder holding f1_joined.csv (from join_data.py) and constructor_standings.csv
+        first_year(int): First season to keep
+        last_year(int): Last season to keep
+
+    Returns:
+        list of dict: One dict per driver per race with the F1_ATTRIBUTES (numeric values
+            as numbers, home_race as 0/1), "race_id", and the class label "podium" ("yes"/"no")
+
+    Notes:
+        Rows with no qualifying position are dropped (not imputed).
+        grid 0 means a pit lane start; it becomes one place behind the last grid slot.
+        constructor_standing is the team's championship position before the race: its
+            standing after the previous race (for round 1, the end of the previous season).
+            A team with no standing yet (new or renamed team) is placed last.
+    """
+    rows = read_csv_dicts(f"{data_dir}/f1_joined.csv")
+    standings = {}
+    n_teams = {}
+    for row in read_csv_dicts(f"{data_dir}/constructor_standings.csv"):
+        standings[(row["raceId"], row["constructorId"])] = int(row["position"])
+        n_teams[row["raceId"]] = n_teams.get(row["raceId"], 0) + 1
+
+    # every race in date order, so each race knows the race before it
+    race_order = sorted({(int(r["year"]), int(r["round"]), r["raceId"]) for r in rows})
+    previous_race = {}
+    for i, (_, _, race_id) in enumerate(race_order):
+        previous_race[race_id] = race_order[i - 1][2] if i > 0 else None
+    last_grid_slot = {}
+    for row in rows:
+        last_grid_slot[row["raceId"]] = max(last_grid_slot.get(row["raceId"], 0), int(row["grid"]))
+
+    instances = []
+    for row in rows:
+        year = int(row["year"])
+        if not first_year <= year <= last_year or row["qualifying_position"] == F1_MISSING:
+            continue
+        grid = int(row["grid"])
+        prev = previous_race[row["raceId"]]
+        standing = standings.get((prev, row["constructorId"]), n_teams.get(prev, 0) + 1)
+        race_day = date.fromisoformat(row["race_date"])
+        birthday = date.fromisoformat(row["driver_dob"])
+        home = row["circuit_country"] in F1_HOME_COUNTRIES.get(row["driver_nationality"].strip(), set())
+        instances.append({
+            "race_id": row["raceId"],
+            "grid": grid if grid > 0 else last_grid_slot[row["raceId"]] + 1,
+            "qualifying_position": int(row["qualifying_position"]),
+            "constructor": row["constructor_name"],
+            "circuit": row["circuit_name"],
+            "year": year,
+            "round": int(row["round"]),
+            "driver_age": (race_day - birthday).days / 365.25,
+            "home_race": int(home),
+            "constructor_standing": standing,
+            "podium": "yes" if row["position"] != F1_MISSING and int(row["position"]) <= 3 else "no",
+        })
+    return instances
+
+def bin_position(position, scheme="default"):
+    """Discretizes a grid or qualifying position.
+
+    Args:
+        position(int): The position (1 = first)
+        scheme(str): "default" (1, 2, 3, 4-6, 7-10, 11+), "coarse" (1-3, 4+),
+            or "none" (every position is its own value, zero padded so it sorts)
+
+    Returns:
+        str: The position's bin
+    """
+    if scheme == "none":
+        return f"{position:02d}"
+    if scheme == "coarse":
+        return "1-3" if position <= 3 else "4+"
+    if position <= 3:
+        return str(position)
+    if position <= 6:
+        return "4-6"
+    if position <= 10:
+        return "7-10"
+    return "11+"
+
+def bin_constructor_standing(standing):
+    """Discretizes a constructor championship position into 1, 2, 3, 4-5, or 6+."""
+    if standing <= 3:
+        return str(standing)
+    if standing <= 5:
+        return "4-5"
+    return "6+"
+
+def bin_driver_age(age):
+    """Discretizes a driver's age in years into <25, 25-29, 30-34, or 35+."""
+    if age < 25:
+        return "<25"
+    if age < 30:
+        return "25-29"
+    if age < 35:
+        return "30-34"
+    return "35+"
+
+def bin_year(year):
+    """Discretizes a season into its F1 regulation era (2003-2008, 2009-2013, 2014-2021, 2022-2024)."""
+    if year <= 2008:
+        return "2003-2008"
+    if year <= 2013:
+        return "2009-2013"
+    if year <= 2021:
+        return "2014-2021"
+    return "2022-2024"
+
+def bin_round(race_round):
+    """Discretizes a round of the season into 1-6, 7-12, 13-18, or 19+."""
+    if race_round <= 6:
+        return "1-6"
+    if race_round <= 12:
+        return "7-12"
+    if race_round <= 18:
+        return "13-18"
+    return "19+"
+
+def discretize_f1_value(instance, attribute, position_scheme="default"):
+    """Returns the categorical value of one attribute of an F1 instance.
+
+    Args:
+        instance(dict): One instance from load_f1_instances()
+        attribute(str): One of F1_ATTRIBUTES
+        position_scheme(str): The bin_position() scheme for grid and qualifying_position
+
+    Returns:
+        str: The discretized value
+    """
+    value = instance[attribute]
+    if attribute in ("grid", "qualifying_position"):
+        return bin_position(value, position_scheme)
+    if attribute == "constructor_standing":
+        return bin_constructor_standing(value)
+    if attribute == "driver_age":
+        return bin_driver_age(value)
+    if attribute == "year":
+        return bin_year(value)
+    if attribute == "round":
+        return bin_round(value)
+    if attribute == "home_race":
+        return "yes" if value else "no"
+    return value # constructor and circuit are already categorical
+
+def build_f1_dataset(instances, attributes, discretize=True, position_scheme="default"):
+    """Builds the X and y lists for a classifier from F1 instances.
+
+    Args:
+        instances(list of dict): From load_f1_instances()
+        attributes(list of str): The attributes (columns) to include, in order
+        discretize(bool): True for categorical values (decision tree, random forest,
+            Naive Bayes); False for the raw numeric values (kNN, numeric attributes only)
+        position_scheme(str): The bin_position() scheme for grid and qualifying_position
+
+    Returns:
+        X(list of list of obj): One row per instance
+        y(list of str): The podium labels ("yes"/"no"), parallel to X
+    """
+    if discretize:
+        X = [[discretize_f1_value(inst, att, position_scheme) for att in attributes]
+             for inst in instances]
+    else:
+        X = [[inst[att] for att in attributes] for inst in instances]
+    y = [inst["podium"] for inst in instances]
+    return X, y

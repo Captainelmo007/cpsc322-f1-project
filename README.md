@@ -1,15 +1,14 @@
 # F1 Podium Prediction
 
 **Team:** Alex Nguyen and Tommy Snycerski
-**Class:** CPSC 322, Fall 2025
+**Class:** CPSC 322, Fall 2026
 
 Can we tell, before a Formula 1 race starts, which drivers will finish on the podium (1st, 2nd, or 3rd)?
 We predict a yes/no **podium** label for every driver in every race from 2003 to 2024
 (8,946 driver-race instances, 14.4% podium finishes) using only information known before the race:
 starting grid position, team, the team's championship standing, and the driver's age.
 
-All classifiers are our own implementations in the `mysklearn` package (no scikit-learn classifiers):
-a random forest (`MyRandomForestClassifier`), a decision tree, k-nearest neighbors, Naive Bayes,
+The classifiers used are random forest (`MyRandomForestClassifier`), a decision tree, k-nearest neighbors, Naive Bayes,
 and a "most frequent class" Dummy baseline.
 
 ## Results
@@ -104,9 +103,6 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 | `driver_age` | race date minus driver's date of birth | yes |
 | `qualifying_position` | qualifying result | dropped: 0.96 correlated with `grid` |
 | `circuit`, `year`, `round`, `home_race` | race information | dropped: almost no information gain |
-
-Numeric attributes are discretized for the decision tree, random forest, and Naive Bayes
-(e.g. grid position 1, 2, 3, 4-6, 7-10, 11+). kNN uses the min-max normalized numeric values.
 
 ### Random forest
 

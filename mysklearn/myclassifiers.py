@@ -11,6 +11,7 @@ Description: Defines the MyDecisionTreeClassifier class, a TDIDT decision tree
 import numpy as np
 
 from mysklearn import myutils
+from mysklearn import myevaluation
 
 
 class MyDecisionTreeClassifier:
@@ -408,4 +409,106 @@ class MyNaiveBayesClassifier:
                     best_label = label
                     best_prob = prob
             y_predicted.append(best_label)
+        return y_predicted
+
+class MyRandomForestClassifier:
+    """Represents a random forest classifier built from MyDecisionTreeClassifier trees.
+
+    Attributes:
+        N(int): The number of random decision trees to generate
+        M(int): The number of most accurate trees to keep as the forest (M <= N)
+        F(int): The number of randomly chosen remaining attributes each tree considers at each node
+        random_state(int or None): Seed for the bootstrap samples and the attribute subsets
+        candidate_trees(list of MyDecisionTreeClassifier): All N generated trees (in build order)
+        candidate_accuracies(list of float): Each generated tree's accuracy on its validation set
+            (parallel to candidate_trees)
+        trees(list of MyDecisionTreeClassifier): The M trees in the forest, most accurate first
+        tree_accuracies(list of float): The validation accuracies of the M trees (parallel to trees)
+
+    Notes:
+        fit(): each of the N trees is trained on a bootstrap sample of the training (remainder)
+            set and validated on the instances left out of that sample ("out of bag").
+            At each node a tree picks the best (lowest entropy) of F randomly chosen attributes.
+            The M trees with the highest validation accuracy form the forest.
+        predict(): simple majority vote of the M trees (ties go to the alphabetically first label).
+        Loosely based on sklearn's RandomForestClassifier:
+            https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+    """
+    # N, M, and F are the names used in the random forest algorithm description
+    # pylint: disable=invalid-name
+    def __init__(self, N=20, M=7, F=2, random_state=None):
+        """Initializer for MyRandomForestClassifier.
+
+        Args:
+            N(int): The number of random decision trees to generate
+            M(int): The number of most accurate trees to keep (M <= N)
+            F(int): The number of random attributes to consider at each node
+            random_state(int or None): Seed for reproducible forests
+        """
+        self.N = N
+        self.M = M
+        self.F = F
+        self.random_state = random_state
+        self.candidate_trees = None
+        self.candidate_accuracies = None
+        self.trees = None
+        self.tree_accuracies = None
+
+    def fit(self, X_train, y_train):
+        """Generates N random decision trees and keeps the M most accurate as the forest.
+
+        Args:
+            X_train(list of list of obj): The list of training (remainder set) instances
+                The shape of X_train is (n_train_samples, n_features)
+            y_train(list of obj): The target y values (parallel to X_train)
+                The shape of y_train is n_train_samples
+        """
+        rng = np.random.default_rng(self.random_state)
+        self.candidate_trees = []
+        self.candidate_accuracies = []
+        for _ in range(self.N):
+            bootstrap_seed, tree_seed = (int(seed) for seed in rng.integers(0, 2**31 - 1, size=2))
+            X_sample, X_validation, y_sample, y_validation = myevaluation.bootstrap_sample(
+                X_train, y_train, random_state=bootstrap_seed)
+            tree_clf = MyDecisionTreeClassifier(max_features=self.F, random_state=tree_seed)
+            tree_clf.fit(X_sample, y_sample)
+            accuracy = myutils.compute_accuracy(y_validation, tree_clf.predict(X_validation))
+            self.candidate_trees.append(tree_clf)
+            self.candidate_accuracies.append(accuracy)
+        self.select_best_trees(self.M)
+
+    def select_best_trees(self, M):
+        """Keeps the M generated trees with the highest validation accuracy as the forest.
+
+        Args:
+            M(int): The number of trees to keep (ties keep the earlier generated tree)
+
+        Notes:
+            fit() calls this with self.M. Calling it again with a different M re-selects
+                from the same N generated trees without rebuilding them (used for tuning M).
+        """
+        self.M = M
+        order = sorted(range(len(self.candidate_trees)),
+                       key=lambda i: -self.candidate_accuracies[i]) # stable: ties keep build order
+        best = order[:M]
+        self.trees = [self.candidate_trees[i] for i in best]
+        self.tree_accuracies = [self.candidate_accuracies[i] for i in best]
+
+    def predict(self, X_test):
+        """Makes predictions for test instances in X_test by majority vote of the M trees.
+
+        Args:
+            X_test(list of list of obj): The list of testing samples
+                The shape of X_test is (n_test_samples, n_features)
+
+        Returns:
+            y_predicted(list of obj): The predicted target y values (parallel to X_test)
+        """
+        tree_predictions = [tree_clf.predict(X_test) for tree_clf in self.trees]
+        y_predicted = []
+        for i in range(len(X_test)):
+            votes = {}
+            for predictions in tree_predictions:
+                votes[predictions[i]] = votes.get(predictions[i], 0) + 1
+            y_predicted.append(myutils.most_common_label(votes))
         return y_predicted

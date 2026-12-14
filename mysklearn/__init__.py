@@ -5,4 +5,4 @@
 Note: this is the package initializer for mysklearn
 """
 
-__all__ = ["myutils", "myclassifiers", "myevaluation"]
+__all__ = ["myutils", "myclassifiers", "myevaluation", "myplotutils"]

@@ -26,7 +26,7 @@ Mean over 5 random stratified train/test splits (1/3 test set):
 
 The random forest is the best classifier. Because only 14% of instances are podiums, a classifier that
 always says "no" is already 86% accurate, so we compare classifiers on podium precision, recall, and F1
-as well as accuracy. The full write-up is in the technical report notebook.
+as well as accuracy. The full write-up is in [technical_report.ipynb](technical_report.ipynb).
 
 ## Dataset
 
@@ -61,6 +61,7 @@ python compare_classifiers.py   # ~1.5 minutes (uses the best N, M, F saved by t
 ```
 
 The results in `results/` are already included, so the notebook can be read without rerunning anything.
+To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter notebook technical_report.ipynb`.
 
 ## How the project is organized
 
@@ -68,6 +69,7 @@ The results in `results/` are already included, so the notebook can be read with
 .
 ├── README.md
 ├── requirements.txt
+├── technical_report.ipynb        technical report (data analysis, classification results, conclusion)
 ├── proposal.ipynb                project proposal
 ├── join_data.py                  joins the Kaggle CSVs into data/f1_joined.csv (one row per driver per race)
 ├── feature_selection.py          information gain, attribute subsets, and grid position binning
@@ -78,8 +80,9 @@ The results in `results/` are already included, so the notebook can be read with
 │   │                             MyKNeighborsClassifier, MyNaiveBayesClassifier, MyDummyClassifier
 │   ├── myevaluation.py           stratified train/test split, bootstrap sampling, accuracy,
 │   │                             precision, recall, F1, confusion matrix
-│   └── myutils.py                entropy and attribute selection, F1 data loading,
-│                                 derived attributes, and discretization
+│   ├── myutils.py                entropy and attribute selection, F1 data loading,
+│   │                             derived attributes, and discretization
+│   └── myplotutils.py            chart and table helpers for the report notebook
 ├── test_myclassifiers.py         unit tests for the classifiers (incl. random forest)
 ├── test_myevaluation.py          unit tests for the evaluation functions
 ├── test_myutils.py               unit tests for the helper and discretization functions

@@ -59,6 +59,46 @@ def train_test_split(X, y, test_size=0.33, random_state=None, shuffle=True):
     y_test = [y[i] for i in indices[split:]]
     return X_train, X_test, y_train, y_test
 
+def stratified_train_test_split(X, y, test_size=1/3, random_state=None):
+    """Split dataset into a random stratified test set and a "remainder" (training) set.
+
+    Args:
+        X(list of list of obj): The list of samples
+            The shape of X is (n_samples, n_features)
+        y(list of obj): The target y values (parallel to X)
+            The shape of y is n_samples
+        test_size(float): proportion of each class to put in the test set (e.g. 1/3)
+        random_state(int): integer used for seeding a random number generator for reproducible results
+
+    Returns:
+        X_train(list of list of obj): The list of training (remainder) samples
+        X_test(list of list of obj): The list of testing samples
+        y_train(list of obj): The list of target y values for training (parallel to X_train)
+        y_test(list of obj): The list of target y values for testing (parallel to X_test)
+
+    Notes:
+        Each class label is shuffled separately and round(test_size * class count) of its
+            instances go to the test set, so both sets keep the original class distribution.
+        Instances keep their original relative order within each set.
+    """
+    rng = np.random.default_rng(random_state)
+    indices_by_label = {}
+    for i, label in enumerate(y):
+        indices_by_label.setdefault(label, []).append(i)
+
+    test_indices = set()
+    for label in sorted(indices_by_label, key=str):
+        label_indices = indices_by_label[label]
+        n_test = int(len(label_indices) * test_size + 0.5) # round half up
+        chosen = rng.choice(len(label_indices), size=n_test, replace=False)
+        test_indices.update(label_indices[int(j)] for j in chosen)
+
+    X_train = [X[i] for i in range(len(X)) if i not in test_indices]
+    X_test = [X[i] for i in range(len(X)) if i in test_indices]
+    y_train = [y[i] for i in range(len(y)) if i not in test_indices]
+    y_test = [y[i] for i in range(len(y)) if i in test_indices]
+    return X_train, X_test, y_train, y_test
+
 def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
     """Split dataset into cross validation folds.
 

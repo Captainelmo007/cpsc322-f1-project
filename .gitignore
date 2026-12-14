@@ -1,0 +1,16 @@
+# virtual environments (Linux class environment and Windows)
+.venv/
+venv-win/
+venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# editors / OS
+.vscode/
+.DS_Store

@@ -479,3 +479,23 @@ def binary_f1_score(y_true, y_pred, labels=None, pos_label=None):
     if precision + recall == 0:
         return 0.0
     return 2 * precision * recall / (precision + recall)
+def classification_summary(y_true, y_pred, labels, pos_label):
+    """Computes the accuracy, precision, recall, F1, and confusion matrix of a set of predictions.
+
+    Args:
+        y_true(list of obj): The ground_truth target y values
+        y_pred(list of obj): The predicted target y values (parallel to y_true)
+        labels(list of obj): The class labels (sets the confusion matrix row/column order)
+        pos_label(obj): The positive class label for precision, recall, and F1
+
+    Returns:
+        dict: {"accuracy", "precision", "recall", "f1": float,
+            "confusion_matrix": list of list of int (rows = actual, columns = predicted)}
+    """
+    return {
+        "accuracy": accuracy_score(y_true, y_pred),
+        "precision": binary_precision_score(y_true, y_pred, labels, pos_label),
+        "recall": binary_recall_score(y_true, y_pred, labels, pos_label),
+        "f1": binary_f1_score(y_true, y_pred, labels, pos_label),
+        "confusion_matrix": confusion_matrix(y_true, y_pred, labels),
+    }

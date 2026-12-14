@@ -383,3 +383,38 @@ def test_naive_bayes_classifier_predict():
     nb_clf.fit(X_train_train, y_train_train)
     assert nb_clf.predict([["weekday", "winter", "high", "heavy"]]) == ["very late"]
     assert nb_clf.predict([["weekday", "summer", "high", "heavy"], ["sunday", "summer", "normal", "slight"]]) == ["on time", "on time"]
+
+# ---------------------------------------------------------------- final project: random forest support
+def test_decision_tree_classifier_fit_random_attribute_subsets():
+    # F >= the number of attributes: every remaining attribute is a candidate at every
+    # node, so the tree is the normal TDIDT tree
+    tree_clf = MyDecisionTreeClassifier(max_features=4, random_state=0)
+    tree_clf.fit(X_train_interview, y_train_interview)
+    assert tree_clf.tree == tree_interview
+
+    # the same random_state gives the same tree
+    tree_a = MyDecisionTreeClassifier(max_features=2, random_state=3)
+    tree_a.fit(X_train_interview, y_train_interview)
+    tree_b = MyDecisionTreeClassifier(max_features=2, random_state=3)
+    tree_b.fit(X_train_interview, y_train_interview)
+    assert tree_a.tree == tree_b.tree
+
+    # F = 1: the root splits on one randomly chosen attribute, so different seeds
+    # give different roots (the normal tree always splits on att0 first)
+    roots = set()
+    for seed in range(20):
+        tree_clf = MyDecisionTreeClassifier(max_features=1, random_state=seed)
+        tree_clf.fit(X_train_interview, y_train_interview)
+        assert tree_clf.tree[0] in ("Attribute", "Leaf")
+        if tree_clf.tree[0] == "Attribute":
+            roots.add(tree_clf.tree[1])
+    assert len(roots) > 1
+
+def test_decision_tree_classifier_predict_unseen_value():
+    tree_clf = MyDecisionTreeClassifier()
+    tree_clf.fit(X_train_interview, y_train_interview)
+    # "Intern" is not a value of att0 (the root): fall back to the majority class of
+    # the whole tree's leaves (True 3 + 4 + 2 = 9, False 2 + 3 = 5)
+    # "maybe" is not a value of att2 (Senior subtree): majority of that subtree (False 3, True 2)
+    X_test = [["Intern", "Java", "yes", "no"], ["Senior", "Java", "maybe", "no"]]
+    assert tree_clf.predict(X_test) == ["True", "False"]

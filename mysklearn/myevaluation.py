@@ -499,3 +499,46 @@ def classification_summary(y_true, y_pred, labels, pos_label):
         "f1": binary_f1_score(y_true, y_pred, labels, pos_label),
         "confusion_matrix": confusion_matrix(y_true, y_pred, labels),
     }
+
+def evaluate_on_splits(make_classifier, X, y, seeds, labels, pos_label, test_size=1/3, normalize=False):
+    """Evaluates a classifier on several random stratified train/test splits.
+
+    Args:
+        make_classifier(function): Called with no arguments, returns a new unfitted classifier
+        X(list of list of obj): The instances
+        y(list of obj): The class labels (parallel to X)
+        seeds(list of int): One random_state per split (one run per seed)
+        labels(list of obj): The class labels (confusion matrix order)
+        pos_label(obj): The positive class label
+        test_size(float): Proportion of each class in the test set (1/3 by default)
+        normalize(bool): Whether to min-max normalize using the training set (for kNN)
+
+    Returns:
+        list of dict: One classification_summary() per split
+    """
+    runs = []
+    for seed in seeds:
+        X_train, X_test, y_train, y_test = stratified_train_test_split(X, y, test_size, random_state=seed)
+        y_pred = fit_and_predict(make_classifier(), X_train, y_train, X_test, normalize)
+        runs.append(classification_summary(y_test, y_pred, labels, pos_label))
+    return runs
+
+def summarize_runs(runs):
+    """Averages the metrics of several classification_summary() results.
+
+    Args:
+        runs(list of dict): classification_summary() results (one per run)
+
+    Returns:
+        dict: mean "accuracy", "precision", "recall", "f1", the standard deviation
+            "accuracy_std", the confusion matrices summed over the runs, and the number of "runs"
+    """
+    summary = {metric: float(np.mean([run[metric] for run in runs]))
+               for metric in ["accuracy", "precision", "recall", "f1"]}
+    summary["accuracy_std"] = float(np.std([run["accuracy"] for run in runs]))
+    matrices = [run["confusion_matrix"] for run in runs]
+    summary["confusion_matrix"] = [[sum(matrix[i][j] for matrix in matrices)
+                                    for j in range(len(matrices[0][i]))]
+                                   for i in range(len(matrices[0]))]
+    summary["runs"] = len(runs)
+    return summary

@@ -138,3 +138,19 @@ def test_stratified_train_test_split_random_state():
             X_strat, y_strat, test_size=1/3, random_state=seed)
         test_sets.add(tuple(sorted(row[0] for row in X_test)))
     assert len(test_sets) > 1
+
+def test_classification_summary():
+    # in-class win/lose example: tp = 18, fn = 2, fp = 12, tn = 8
+    summary = myevaluation.classification_summary(win_lose_y_true, win_lose_y_pred,
+                                                  labels=["win", "lose"], pos_label="win")
+    assert np.isclose(summary["accuracy"], 26 / 40)
+    assert np.isclose(summary["precision"], 18 / 30)
+    assert np.isclose(summary["recall"], 18 / 20)
+    assert np.isclose(summary["f1"], 2 * (18 / 30) * (18 / 20) / (18 / 30 + 18 / 20))
+    assert summary["confusion_matrix"] == [[18, 2], [12, 8]]
+
+    # a classifier that never predicts the positive class: precision, recall, f1 are 0
+    summary = myevaluation.classification_summary(pos_neg_y_true, pos_neg_ultra_conservative_classifier_y_pred,
+                                                  labels=["+", "-"], pos_label="+")
+    assert np.isclose(summary["accuracy"], N / (P + N))
+    assert summary["precision"] == summary["recall"] == summary["f1"] == 0.0

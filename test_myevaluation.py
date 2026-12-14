@@ -154,3 +154,17 @@ def test_classification_summary():
                                                   labels=["+", "-"], pos_label="+")
     assert np.isclose(summary["accuracy"], N / (P + N))
     assert summary["precision"] == summary["recall"] == summary["f1"] == 0.0
+
+def test_summarize_runs():
+    runs = [
+        {"accuracy": 0.8, "precision": 0.5, "recall": 0.4, "f1": 0.4444, "confusion_matrix": [[2, 3], [2, 18]]},
+        {"accuracy": 0.9, "precision": 0.7, "recall": 0.6, "f1": 0.6462, "confusion_matrix": [[3, 2], [1, 19]]},
+    ]
+    summary = myevaluation.summarize_runs(runs)
+    assert np.isclose(summary["accuracy"], 0.85)
+    assert np.isclose(summary["accuracy_std"], 0.05)
+    assert np.isclose(summary["precision"], 0.6)
+    assert np.isclose(summary["recall"], 0.5)
+    assert np.isclose(summary["f1"], (0.4444 + 0.6462) / 2)
+    assert summary["confusion_matrix"] == [[5, 5], [3, 37]] # summed over the runs
+    assert summary["runs"] == 2

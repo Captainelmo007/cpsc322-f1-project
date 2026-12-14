@@ -89,3 +89,52 @@ def test_binary_f1_score():
         f1_solution = f1_score(win_lose_y_true, win_lose_y_pred, labels=labels, pos_label=label, average="binary")
         f1 = myevaluation.binary_f1_score(win_lose_y_true, win_lose_y_pred, labels=labels, pos_label=label)
         assert np.isclose(f1, f1_solution)
+
+# ---------------------------------------------------------------- final project
+# 30 instances: 20 "no" and 10 "yes"; each row is its own index so rows are unique
+X_strat = [[i] for i in range(30)]
+y_strat = ["yes" if i % 3 == 0 else "no" for i in range(30)]
+
+def test_stratified_train_test_split():
+    X_train, X_test, y_train, y_test = myevaluation.stratified_train_test_split(
+        X_strat, y_strat, test_size=1/3, random_state=0)
+
+    # one third of each class goes to the test set: 20 / 3 -> 7 "no", 10 / 3 -> 3 "yes"
+    assert len(X_test) == len(y_test) == 10
+    assert len(X_train) == len(y_train) == 20
+    assert y_test.count("no") == 7 and y_test.count("yes") == 3
+    assert y_train.count("no") == 13 and y_train.count("yes") == 7
+
+    # train and test are disjoint and together hold every instance exactly once
+    train_rows = sorted(row[0] for row in X_train)
+    test_rows = sorted(row[0] for row in X_test)
+    assert not set(train_rows) & set(test_rows)
+    assert sorted(train_rows + test_rows) == list(range(30))
+
+    # X and y stay parallel
+    for X_part, y_part in [(X_train, y_train), (X_test, y_test)]:
+        for row, label in zip(X_part, y_part):
+            assert label == y_strat[row[0]]
+
+    # interview dataset: 9 "True" and 5 "False" -> 3 "True" and 2 "False" in the test set
+    y_interview = ["False", "False", "True", "True", "True", "False", "True",
+                   "False", "True", "True", "True", "True", "True", "False"]
+    X_interview = [[i] for i in range(len(y_interview))]
+    _, X_test, _, y_test = myevaluation.stratified_train_test_split(
+        X_interview, y_interview, test_size=1/3, random_state=1)
+    assert len(X_test) == 5
+    assert y_test.count("True") == 3 and y_test.count("False") == 2
+
+def test_stratified_train_test_split_random_state():
+    # the same seed gives the same split
+    split_a = myevaluation.stratified_train_test_split(X_strat, y_strat, test_size=1/3, random_state=7)
+    split_b = myevaluation.stratified_train_test_split(X_strat, y_strat, test_size=1/3, random_state=7)
+    assert split_a == split_b
+
+    # the test set is random: different seeds give different test sets
+    test_sets = set()
+    for seed in range(10):
+        _, X_test, _, _ = myevaluation.stratified_train_test_split(
+            X_strat, y_strat, test_size=1/3, random_state=seed)
+        test_sets.add(tuple(sorted(row[0] for row in X_test)))
+    assert len(test_sets) > 1

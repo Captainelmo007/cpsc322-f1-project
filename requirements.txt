@@ -1,0 +1,5 @@
+numpy        # random number generation, kNN distances, statistics
+pytest       # unit tests
+scikit-learn # used ONLY by test_myevaluation.py to check our precision/recall/F1
+matplotlib   # figures in the technical report notebook
+jupyter      # running the technical report notebook

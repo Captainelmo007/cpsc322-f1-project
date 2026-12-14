@@ -1,12 +1,11 @@
 """
-Programmer: Alex Nguyen
+Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
-Programming Assignment #7
-Date: 12/07/2026
+Final Project: F1 Podium Prediction
+Date: 12/14/2026
 Description: Classifier evaluation functions for the mysklearn package: train/test
-    splitting, k-fold and bootstrap sampling, accuracy and confusion matrix metrics,
-    and helpers that estimate a classifier's accuracy with random sub-sampling,
-    cross validation, and the bootstrap method.
+    splitting (including a random stratified split), k-fold and bootstrap sampling,
+    accuracy, confusion matrix, precision, recall, and F1 metrics. First written for PA6/PA7.
 """
 
 import numpy as np # use numpy's random number generation

@@ -1,12 +1,11 @@
 """
-Programmer: Alex Nguyen
+Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
-Programming Assignment #7
-Date: 12/07/2026
-Description: Reusable general-purpose helper functions for the mysklearn
-    package, including distance computation, mpg discretization, min-max
-    normalization, random instance selection, accuracy computation,
-    and entropy-based attribute selection for decision trees.
+Final Project: F1 Podium Prediction
+Date: 12/14/2026
+Description: Reusable helper functions for the mysklearn package: min-max
+    normalization, accuracy, entropy-based attribute selection and partitioning for
+    decision trees, and random attribute selection and voting for random forests.
 """
 
 import numpy as np
@@ -24,52 +23,6 @@ def most_freq(values):
     for v in values:
         counts[v] = counts.get(v,0) + 1
     return max(counts, key=lambda v: counts[v])
-
-def compute_euclidean_distance(v1, v2):
-    """Computes the Euclidean distance between two numeric vectors.
-
-    Args:
-        v1(list of numeric vals): The first vector
-        v2(list of numeric vals): The second vector (same length as v1)
-
-    Returns:
-        float: The Euclidean distance between v1 and v2
-    """
-    return np.sqrt(sum((v1[i] - v2[i]) ** 2 for i in range(len(v1))))
-
-
-def discretize_mpg_doe_rating(mpg):
-    """Discretizes an mpg value into a US Department of Energy fuel economy rating.
-
-    Args:
-        mpg(numeric val): The miles per gallon value
-
-    Returns:
-        int: The DOE rating from 1 (worst) to 10 (best)
-
-    Notes:
-        Rating thresholds: >=45 -> 10, 37-44 -> 9, 31-36 -> 8, 27-30 -> 7,
-            24-26 -> 6, 20-23 -> 5, 17-19 -> 4, 15-16 -> 3, 14 -> 2, <=13 -> 1
-    """
-    thresholds = [45, 37, 31, 27, 24, 20, 17, 15, 14]
-    for i, threshold in enumerate(thresholds):
-        if mpg >= threshold:
-            return 10 - i
-    return 1
-
-def discretize(value):
-    """Discretizes a number into high or low.
-
-    Args:
-        value(numeric val): The number to discretize
-
-    Returns:
-        str: "high" if value >= 100, otherwise "low"
-    """
-    if value >= 100:
-        return "high"
-    else:
-        return "low"
 
 def compute_min_max(X):
     """Computes the min and max of each column (attribute) in a 2D list.
@@ -115,21 +68,6 @@ def normalize_min_max(X, mins, maxes):
     return normalized
 
 
-def select_random_indices(n_total, n_select, random_state=None):
-    """Selects random row indices (without replacement) from a dataset.
-
-    Args:
-        n_total(int): The number of rows in the dataset
-        n_select(int): The number of indices to select
-        random_state(int): The seed for the random number generator (None for no seed)
-
-    Returns:
-        list of int: The randomly selected indices
-    """
-    rng = np.random.default_rng(random_state)
-    return [int(i) for i in rng.choice(n_total, size=n_select, replace=False)]
-
-
 def compute_accuracy(y_true, y_predicted):
     """Computes the fraction of predictions that match the actual labels.
 
@@ -146,6 +84,15 @@ def compute_accuracy(y_true, y_predicted):
     return n_correct / len(y_true)
 
 def get_attribute_domains(X, header):
+    """Finds the sorted set of values each attribute takes in X.
+
+    Args:
+        X(list of list of obj): The instances
+        header(list of str): The attribute names (parallel to the columns of X)
+
+    Returns:
+        dict: {attribute name: sorted list of the attribute's values}
+    """
     domains = {}
     for i, att in enumerate(header):
         domains[att] = sorted(set(row[i] for row in X))
@@ -171,6 +118,14 @@ def partition_instances(instances, att_index, att_domain):
     return partitions
 
 def compute_entropy(instances):
+    """Computes the entropy of the class labels (last column) of a list of instances.
+
+    Args:
+        instances(list of list of obj): The instances (class label is the last item)
+
+    Returns:
+        float: The entropy in bits (0.0 if every instance has the same label)
+    """
     counts = {}
     for instance in instances:
         label = instance[-1]
@@ -182,6 +137,17 @@ def compute_entropy(instances):
     return entropy
 
 def select_attribute(instances, attributes, header, attribute_domains):
+    """Chooses the attribute whose partitions have the lowest weighted entropy (E_new).
+
+    Args:
+        instances(list of list of obj): The instances (class label is the last item)
+        attributes(list of str): The candidate attribute names
+        header(list of str): All attribute names (gives each attribute's column index)
+        attribute_domains(dict): {attribute name: list of its values}
+
+    Returns:
+        str: The candidate with the lowest E_new (the first one listed on a tie)
+    """
     best_att = None
     best_e_new = None
     for att in attributes:

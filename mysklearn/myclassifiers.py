@@ -1,11 +1,13 @@
 """
-Programmer: Alex Nguyen
+Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
-Programming Assignment #7
-Date: 12/07/2026
-Description: Defines the MyDecisionTreeClassifier class, a TDIDT decision tree
-    classifier that uses entropy-based attribute selection, with methods to fit
-    the tree, make predictions, and print the inferred decision rules.
+Final Project: F1 Podium Prediction
+Date: 12/14/2026
+Description: Classifiers for the mysklearn package: MyDecisionTreeClassifier (TDIDT
+    with entropy-based attribute selection, optionally choosing from F random attributes
+    at each node), MyRandomForestClassifier, MyKNeighborsClassifier, MyDummyClassifier,
+    and MyNaiveBayesClassifier. The decision tree, kNN, Dummy, and Naive Bayes classifiers
+    were first written for PA6 and PA7.
 """
 
 import numpy as np

@@ -1,11 +1,11 @@
 """
-Programmer: Alex Nguyen
+Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
-Programming Assignment #7
-Date: 12/07/2026
-Description: Unit tests for MyDecisionTreeClassifier's fit() and predict()
-    methods, using the 14 instance "interview" dataset and the 15 instance
-    "iPhone" dataset.
+Final Project: F1 Podium Prediction
+Date: 12/14/2026
+Description: Unit tests for the mysklearn classifiers: decision tree (interview and
+    iPhone datasets), random forest (interview dataset, N = 20, M = 7, F = 2), kNN,
+    Dummy, and Naive Bayes.
 """
 
 import numpy as np

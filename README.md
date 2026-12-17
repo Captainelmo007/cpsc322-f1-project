@@ -5,8 +5,8 @@
 
 Can we tell, before a Formula 1 race starts, which drivers will finish on the podium (1st, 2nd, or 3rd)?
 We predict a yes/no **podium** label for every driver in every race from 2003 to 2024
-(8,946 driver-race instances, 14.4% podium finishes) using only information known before the race:
-starting grid position, team, the team's championship standing, and the driver's age.
+(8,946 driver-race instances, 14.4% podium finishes) using only information known before the race,
+mainly starting grid position, team, the team's championship standing, and the driver's age.
 
 The classifiers used are random forest (`MyRandomForestClassifier`), a decision tree, k-nearest neighbors, Naive Bayes,
 and a "most frequent class" Dummy baseline.
@@ -18,8 +18,8 @@ Mean over 5 random stratified train/test splits (1/3 test set):
 | Classifier | Accuracy | Podium precision | Podium recall | Podium F1 |
 |---|---|---|---|---|
 | Dummy (always "no podium") | 0.856 | 0.000 | 0.000 | 0.000 |
-| kNN (k = 31) | 0.903 | 0.703 | 0.559 | 0.623 |
-| Naive Bayes | 0.874 | 0.544 | 0.760 | 0.634 |
+| kNN (k = 21) | 0.899 | 0.693 | 0.537 | 0.605 |
+| Naive Bayes | 0.873 | 0.538 | 0.827 | 0.652 |
 | Decision tree | 0.905 | 0.708 | 0.577 | 0.632 |
 | **Random forest (N = 50, M = 5, F = 3)** | **0.908** | 0.701 | 0.629 | **0.663** |
 
@@ -56,7 +56,7 @@ python join_data.py
 # 5. run the experiments (each writes its results to results/), in this order
 python feature_selection.py     # ~2 minutes
 python tune_random_forest.py    # ~10 minutes
-python compare_classifiers.py   # ~1.5 minutes (uses the best N, M, F saved by tune_random_forest.py)
+python compare_classifiers.py   # ~1 minute (uses the best N, M, F saved by tune_random_forest.py)
 ```
 
 The results in `results/` are already included, so the notebook can be read without rerunning anything.
@@ -95,14 +95,19 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 
 ### Attributes
 
+The decision tree and random forest use the four attributes marked "yes". Naive Bayes uses those four plus
+`qualifying_position` (5 attributes). kNN uses the seven numeric attributes: `grid`, `qualifying_position`,
+`constructor_standing`, `driver_age`, `year`, `round`, and `home_race`.
+
 | Attribute | Source | Used |
 |---|---|---|
 | `grid` | starting position (pit lane starts placed last) | yes |
 | `constructor` | team name | yes |
 | `constructor_standing` | team's championship position before the race | yes |
 | `driver_age` | race date minus driver's date of birth | yes |
-| `qualifying_position` | qualifying result | dropped: 0.96 correlated with `grid` |
-| `circuit`, `year`, `round`, `home_race` | race information | dropped: almost no information gain |
+| `qualifying_position` | qualifying result | Naive Bayes and kNN only: 0.96 correlated with `grid` |
+| `year`, `round`, `home_race` | race information | kNN only: almost no information gain |
+| `circuit` | race information | dropped: almost no information gain |
 
 ### Random forest
 

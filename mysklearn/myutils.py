@@ -246,6 +246,10 @@ F1_NUMERIC_ATTRIBUTES = ["grid", "qualifying_position", "constructor_standing", 
 # chosen by feature_selection.py: drops the attributes with almost no information gain
 # (circuit, year, round, home_race) and qualifying_position (nearly the same as grid)
 F1_SELECTED_ATTRIBUTES = ["grid", "constructor", "constructor_standing", "driver_age"]
+# Naive Bayes: the selected attributes plus qualifying_position (its best subset by podium F1)
+F1_NAIVE_BAYES_ATTRIBUTES = F1_SELECTED_ATTRIBUTES + ["qualifying_position"]
+# kNN: every numeric attribute (it cannot use the constructor and circuit names)
+F1_KNN_ATTRIBUTES = F1_NUMERIC_ATTRIBUTES
 F1_LABELS = ["yes", "no"] # podium label order for confusion matrices ("yes" = positive class)
 F1_MISSING = "\\N"
 

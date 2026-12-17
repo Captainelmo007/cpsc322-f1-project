@@ -3,11 +3,12 @@ Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
 Final Project: F1 Podium Prediction
 Date: 12/14/2026
-Description: Compares the classifiers on the selected F1 attributes, all evaluated on the
-    same 5 random stratified splits (1/3 test set, seeds 0-4):
-        Dummy (always the most frequent class, the baseline), kNN (numeric attributes,
-        min-max normalized, k chosen from a sweep), Naive Bayes, a single decision tree,
-        and the random forest with the best N, M, F from tune_random_forest.py.
+Description: Compares the classifiers, all evaluated on the same 5 random stratified
+    splits (1/3 test set, seeds 0-4):
+        Dummy (always the most frequent class, the baseline), kNN (all 7 numeric
+        attributes, min-max normalized, k chosen from a sweep), Naive Bayes (the 4 selected
+        attributes plus qualifying position), a single decision tree, and the random forest
+        with the best N, M, F from tune_random_forest.py (both on the 4 selected attributes).
     Accuracy alone is misleading here (always predicting "no podium" is about 86%
     accurate), so podium precision, recall, and F1 are reported too.
 Usage: python compare_classifiers.py   (run tune_random_forest.py first; writes to results/)
@@ -36,11 +37,12 @@ def main():
     with open("results/rf_best.json", encoding="utf-8") as infile:
         rf_best = json.load(infile)
     instances = myutils.load_f1_instances()
-    attributes = myutils.F1_SELECTED_ATTRIBUTES
-    numeric = [att for att in attributes if att in myutils.F1_NUMERIC_ATTRIBUTES]
-    X, y = myutils.build_f1_dataset(instances, attributes)
-    X_numeric, _ = myutils.build_f1_dataset(instances, numeric, discretize=False)
-    print(f"attributes: {attributes} (kNN uses the numeric ones: {numeric})\n")
+    X, y = myutils.build_f1_dataset(instances, myutils.F1_SELECTED_ATTRIBUTES)
+    X_bayes, _ = myutils.build_f1_dataset(instances, myutils.F1_NAIVE_BAYES_ATTRIBUTES)
+    X_numeric, _ = myutils.build_f1_dataset(instances, myutils.F1_KNN_ATTRIBUTES, discretize=False)
+    print(f"decision tree and random forest: {myutils.F1_SELECTED_ATTRIBUTES}")
+    print(f"Naive Bayes:                     {myutils.F1_NAIVE_BAYES_ATTRIBUTES}")
+    print(f"kNN:                             {myutils.F1_KNN_ATTRIBUTES}\n")
 
     # kNN: choose k
     print("kNN k SWEEP (mean accuracy / podium F1)")
@@ -60,7 +62,7 @@ def main():
     results = {
         "Dummy (most frequent)": evaluate(MyDummyClassifier, X, y),
         f"kNN (k = {best_k})": k_results[best_k],
-        "Naive Bayes": evaluate(MyNaiveBayesClassifier, X, y),
+        "Naive Bayes": evaluate(MyNaiveBayesClassifier, X_bayes, y),
         "Decision tree": evaluate(MyDecisionTreeClassifier, X, y),
         f"Random forest (N = {N}, M = {M}, F = {F})": evaluate(
             lambda: MyRandomForestClassifier(N=N, M=M, F=F, random_state=next(forest_seeds)), X, y),

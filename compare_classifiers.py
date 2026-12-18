@@ -7,8 +7,9 @@ Description: Compares the classifiers, all evaluated on the same 5 random strati
     splits (1/3 test set, seeds 0-4):
         Dummy (always the most frequent class, the baseline), kNN (all 7 numeric
         attributes, min-max normalized, k chosen from a sweep), Naive Bayes (the 4 selected
-        attributes plus qualifying position), a single decision tree, and the random forest
-        with the best N, M, F from tune_random_forest.py (both on the 4 selected attributes).
+        attributes plus qualifying position and home race), a single decision tree, and
+        the random forest with the best N, M, F from tune_random_forest.py (both on the
+        4 selected attributes).
     Accuracy alone is misleading here (always predicting "no podium" is about 86%
     accurate), so podium precision, recall, and F1 are reported too.
 Usage: python compare_classifiers.py   (run tune_random_forest.py first; writes to results/)

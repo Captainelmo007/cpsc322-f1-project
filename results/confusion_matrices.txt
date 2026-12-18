@@ -16,7 +16,7 @@ accuracy 0.899, podium precision 0.693, recall 0.537, F1 0.605
 Naive Bayes
                 pred yes   pred no
     actual yes      1769       371
-     actual no      1522     11248
+     actual no      1523     11247
 accuracy 0.873, podium precision 0.538, recall 0.827, F1 0.652
 
 Decision tree

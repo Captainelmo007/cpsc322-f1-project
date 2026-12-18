@@ -19,7 +19,7 @@ Mean over 5 random stratified train/test splits (1/3 test set):
 |---|---|---|---|---|
 | Dummy (always "no podium") | 0.856 | 0.000 | 0.000 | 0.000 |
 | kNN (k = 21) | 0.899 | 0.693 | 0.537 | 0.605 |
-| Naive Bayes | 0.873 | 0.538 | 0.827 | 0.652 |
+| Naive Bayes | 0.873 | 0.538 | 0.827 | 0.651 |
 | Decision tree | 0.905 | 0.708 | 0.577 | 0.632 |
 | **Random forest (N = 50, M = 5, F = 3)** | **0.908** | 0.701 | 0.629 | **0.663** |
 
@@ -96,7 +96,7 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 ### Attributes
 
 The decision tree and random forest use the four attributes marked "yes". Naive Bayes uses those four plus
-`qualifying_position` (5 attributes). kNN uses the seven numeric attributes: `grid`, `qualifying_position`,
+`qualifying_position` and `home_race` (6 attributes). kNN uses the seven numeric attributes: `grid`, `qualifying_position`,
 `constructor_standing`, `driver_age`, `year`, `round`, and `home_race`.
 
 | Attribute | Source | Used |
@@ -106,7 +106,8 @@ The decision tree and random forest use the four attributes marked "yes". Naive 
 | `constructor_standing` | team's championship position before the race | yes |
 | `driver_age` | race date minus driver's date of birth | yes |
 | `qualifying_position` | qualifying result | Naive Bayes and kNN only: 0.96 correlated with `grid` |
-| `year`, `round`, `home_race` | race information | kNN only: almost no information gain |
+| `home_race` | race information | Naive Bayes and kNN only: almost no information gain |
+| `year`, `round` | race information | kNN only: almost no information gain |
 | `circuit` | race information | dropped: almost no information gain |
 
 ### Random forest

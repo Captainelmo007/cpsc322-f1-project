@@ -50,13 +50,11 @@ pip install -r requirements.txt
 # 3. run the unit tests
 pytest
 
-# 4. (optional) rebuild data/f1_joined.csv from the Kaggle CSV files
-python join_data.py
-
-# 5. run the experiments (each writes its results to results/), in this order
-python feature_selection.py     # ~2 minutes
-python tune_random_forest.py    # ~10 minutes
-python compare_classifiers.py   # ~1 minute (uses the best N, M, F saved by tune_random_forest.py)
+# 4. run the experiments (writes the results to results/)
+python experiments.py           # all three stages in order, ~25 minutes
+python experiments.py features  # ~3 minutes: attribute selection and binning
+python experiments.py tune      # ~20 minutes: random forest N, M, F
+python experiments.py compare   # ~3 minutes: all classifiers (needs the best N, M, F saved by tune)
 ```
 
 The results in `results/` are already included, so the notebook can be read without rerunning anything.
@@ -70,10 +68,9 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 ├── requirements.txt
 ├── technical_report.ipynb        technical report (data analysis, classification results, conclusion)
 ├── proposal.ipynb                project proposal
-├── join_data.py                  joins the Kaggle CSVs into data/f1_joined.csv (one row per driver per race)
-├── feature_selection.py          information gain, attribute subsets, and grid position binning
-├── tune_random_forest.py         tunes the random forest's N, M, F (5 runs per setting)
-├── compare_classifiers.py        compares all classifiers on the same 5 splits
+├── experiments.py                the experiments, in three stages: features (information gain, attribute
+│                                 subsets, grid position binning), tune (random forest N, M, F, 5 runs
+│                                 per setting), compare (all classifiers on the same 5 splits)
 ├── mysklearn/                    our machine learning package
 │   ├── myclassifiers.py          MyRandomForestClassifier, MyDecisionTreeClassifier,
 │   │                             MyKNeighborsClassifier, MyNaiveBayesClassifier, MyDummyClassifier
@@ -85,7 +82,7 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 ├── test_myclassifiers.py         unit tests for the classifiers (incl. random forest)
 ├── test_myevaluation.py          unit tests for the evaluation functions
 ├── test_myutils.py               unit tests for the helper and discretization functions
-├── data/                         input dataset (Kaggle CSV files + the joined f1_joined.csv)
+├── data/                         input dataset (the 7 Kaggle CSV files we use)
 └── results/                      output result files
     ├── attribute_information_gain.csv, attribute_correlation.csv
     ├── feature_selection.csv, binning_comparison.csv

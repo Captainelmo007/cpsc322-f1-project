@@ -3,60 +3,14 @@ Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
 Final Project: F1 Podium Prediction
 Date: 12/14/2026
-Description: Classifier evaluation functions for the mysklearn package: train/test
-    splitting (including a random stratified split), k-fold and bootstrap sampling,
-    accuracy, confusion matrix, precision, recall, and F1 metrics. First written for PA6/PA7.
+Description: Classifier evaluation functions for the mysklearn package: a random
+    stratified train/test split, bootstrap sampling, accuracy, confusion matrix,
+    precision, recall, and F1 metrics. First written for PA6/PA7.
 """
 
 import numpy as np # use numpy's random number generation
 
 from mysklearn import myutils
-
-def train_test_split(X, y, test_size=0.33, random_state=None, shuffle=True):
-    """Split dataset into train and test sets based on a test set size.
-
-    Args:
-        X(list of list of obj): The list of samples
-            The shape of X is (n_samples, n_features)
-        y(list of obj): The target y values (parallel to X)
-            The shape of y is n_samples
-        test_size(float or int): float for proportion of dataset to be in test set (e.g. 0.33 for a 2:1 split)
-            or int for absolute number of instances to be in test set (e.g. 5 for 5 instances in test set)
-        random_state(int): integer used for seeding a random number generator for reproducible results
-            Use random_state to seed your random number generator
-                you can use the math module or use numpy for your generator
-                choose one and consistently use that generator throughout your code
-        shuffle(bool): whether or not to randomize the order of the instances before splitting
-            Shuffle the rows in X and y before splitting and be sure to maintain the parallel order of X and y!!
-
-    Returns:
-        X_train(list of list of obj): The list of training samples
-        X_test(list of list of obj): The list of testing samples
-        y_train(list of obj): The list of target y values for training (parallel to X_train)
-        y_test(list of obj): The list of target y values for testing (parallel to X_test)
-
-    Note:
-        Loosely based on sklearn's train_test_split():
-            https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html
-    """
-    n = len(X)
-    if isinstance(test_size, float):
-        n_test = int(np.ceil(n * test_size))
-    else:
-        n_test = test_size
-    indices = list(range(n))
-    np.random.seed(random_state)
-    if shuffle:
-        for i in range(n):
-            j = np.random.randint(0,n)
-            indices[i], indices[j] = indices[j], indices[i]
-
-    split = n - n_test
-    X_train = [X[i] for i in indices[:split]]
-    X_test = [X[i] for i in indices[split:]]
-    y_train = [y[i] for i in indices[:split]]
-    y_test = [y[i] for i in indices[split:]]
-    return X_train, X_test, y_train, y_test
 
 def stratified_train_test_split(X, y, test_size=1/3, random_state=None):
     """Split dataset into a random stratified test set and a "remainder" (training) set.
@@ -98,81 +52,7 @@ def stratified_train_test_split(X, y, test_size=1/3, random_state=None):
     y_test = [y[i] for i in range(len(y)) if i in test_indices]
     return X_train, X_test, y_train, y_test
 
-def kfold_split(X, n_splits=5, random_state=None, shuffle=False):
-    """Split dataset into cross validation folds.
-
-    Args:
-        X(list of list of obj): The list of samples
-            The shape of X is (n_samples, n_features)
-        n_splits(int): Number of folds.
-        random_state(int): integer used for seeding a random number generator for reproducible results
-        shuffle(bool): whether or not to randomize the order of the instances before creating folds
-
-    Returns:
-        folds(list of 2-item tuples): The list of folds where each fold is defined as a 2-item tuple
-            The first item in the tuple is the list of training set indices for the fold
-            The second item in the tuple is the list of testing set indices for the fold
-
-    Notes:
-        The first n_samples % n_splits folds have size n_samples // n_splits + 1,
-            other folds have size n_samples // n_splits, where n_samples is the number of samples
-            (e.g. 11 samples and 4 splits, the sizes of the 4 folds are 3, 3, 3, 2 samples)
-        Loosely based on sklearn's KFold split():
-            https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.KFold.html
-    """
-    n = len(X)
-    indices = list(range(n))
-    if shuffle:
-        np.random.seed(random_state)
-        for i in range(n):
-            j = np.random.randint(0,n)
-            indices[i], indices[j] = indices[j], indices[i]
-    folds = []
-    b = n // n_splits + 1
-    b2 = n // n_splits
-    fh = n % n_splits
-    start = 0
-    for i in range(fh):
-        j = start + b
-        test = indices[start: j]
-        train = indices[:start] + indices[j:]
-        folds.append((train, test))
-        start = j
-
-    for i in range(n_splits - fh):
-        j = start + b2
-        test = indices[start: j]
-        train = indices[:start] + indices[j:]
-        folds.append((train, test))
-        start = j
-    return folds
-
 # BONUS function
-def stratified_kfold_split(X, y, n_splits=5, random_state=None, shuffle=False):
-    """Split dataset into stratified cross validation folds.
-
-    Args:
-        X(list of list of obj): The list of instances (samples).
-            The shape of X is (n_samples, n_features)
-        y(list of obj): The target y values (parallel to X).
-            The shape of y is n_samples
-        n_splits(int): Number of folds.
-        random_state(int): integer used for seeding a random number generator for reproducible results
-        shuffle(bool): whether or not to randomize the order of the instances before creating folds
-
-    Returns:
-        folds(list of 2-item tuples): The list of folds where each fold is defined as a 2-item tuple
-            The first item in the tuple is the list of training set indices for the fold
-            The second item in the tuple is the list of testing set indices for the fold
-
-    Notes:
-        Loosely based on sklearn's StratifiedKFold split():
-            https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedKFold.html#sklearn.model_selection.StratifiedKFold
-    """
-    # The bonus is not implemented, so the arguments are intentionally unused.
-    # pylint: disable=unused-argument
-    return []
-
 def bootstrap_sample(X, y=None, n_samples=None, random_state=None):
     """Split dataset into bootstrapped training set and out of bag test set.
 
@@ -298,81 +178,6 @@ def fit_and_predict(classifier, X_train, y_train, X_test, normalize=False):
         X_test = myutils.normalize_min_max(X_test, mins, maxes)
     classifier.fit(X_train, y_train)
     return classifier.predict(X_test)
-
-def random_subsample(X, y, classifier, k=10, test_size=0.33, normalize=False):
-    """Estimates a classifier's accuracy using random sub-sampling.
-
-    Args:
-        X(list of list of numeric vals): The list of samples
-        y(list of obj): The target y values (parallel to X)
-        classifier(obj): A classifier with fit() and predict() methods
-        k(int): The number of random train/test splits to average over
-        test_size(float): The proportion of the dataset in each test set
-        normalize(bool): Whether to min-max normalize X (see fit_and_predict())
-
-    Returns:
-        accuracy(float): The average accuracy over the k splits
-        error_rate(float): 1 - accuracy
-    """
-    total_accuracy = 0.0
-    for i in range(k):
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=i)
-        y_pred = fit_and_predict(classifier, X_train, y_train, X_test, normalize)
-        total_accuracy += accuracy_score(y_test, y_pred)
-    accuracy = total_accuracy / k
-    return accuracy, 1 - accuracy
-
-def cross_val_predict(X, y, classifier, n_splits=10, random_state=0, shuffle=True,
-                      normalize=False):
-    """Predicts every sample's label using k-fold cross validation.
-
-    Args:
-        X(list of list of numeric vals): The list of samples
-        y(list of obj): The target y values (parallel to X)
-        classifier(obj): A classifier with fit() and predict() methods
-        n_splits(int): The number of folds
-        random_state(int): The seed used when shuffling the folds
-        shuffle(bool): Whether to shuffle the samples before creating folds
-        normalize(bool): Whether to min-max normalize X (see fit_and_predict())
-
-    Returns:
-        y_true(list of obj): The actual target y values, in fold order
-        y_pred(list of obj): The predicted target y values (parallel to y_true)
-    """
-
-    folds = kfold_split(X, n_splits=n_splits, random_state=random_state, shuffle=shuffle)
-
-    y_true = []
-    y_pred = []
-    for train_indices, test_indices in folds:
-        X_train = [X[i] for i in train_indices]
-        y_train = [y[i] for i in train_indices]
-        X_test = [X[i] for i in test_indices]
-        y_true += [y[i] for i in test_indices]
-        y_pred += fit_and_predict(classifier, X_train, y_train, X_test, normalize)
-    return y_true, y_pred
-
-def bootstrap_method(X, y, classifier, k=10, normalize=False):
-    """Estimates a classifier's accuracy using the bootstrap method.
-
-    Args:
-        X(list of list of numeric vals): The list of samples
-        y(list of obj): The target y values (parallel to X)
-        classifier(obj): A classifier with fit() and predict() methods
-        k(int): The number of bootstrap samples to average over
-        normalize(bool): Whether to min-max normalize X (see fit_and_predict())
-
-    Returns:
-        accuracy(float): The average out-of-bag accuracy over the k samples
-        error_rate(float): 1 - accuracy
-    """
-    total_accuracy = 0.0
-    for i in range(k):
-        X_sample, X_out_of_bag, y_sample, y_out_of_bag = bootstrap_sample(X, y, random_state=i)
-        y_pred = fit_and_predict(classifier, X_sample, y_sample, X_out_of_bag, normalize)
-        total_accuracy += accuracy_score(y_out_of_bag, y_pred)
-    accuracy = total_accuracy / k
-    return accuracy, 1 - accuracy
 
 def binary_precision_score(y_true, y_pred, labels=None, pos_label=None):
     """Compute the precision (for binary classification). The precision is the ratio tp / (tp + fp)
@@ -522,6 +327,17 @@ def evaluate_on_splits(make_classifier, X, y, seeds, labels, pos_label, test_siz
         y_pred = fit_and_predict(make_classifier(), X_train, y_train, X_test, normalize)
         runs.append(classification_summary(y_test, y_pred, labels, pos_label))
     return runs
+
+def evaluate_summary(make_classifier, X, y, seeds, labels, pos_label, test_size=1/3, normalize=False):
+    """Mean metrics of a classifier over several random stratified train/test splits.
+
+    Args: the same as evaluate_on_splits()
+
+    Returns:
+        dict: summarize_runs() of the evaluate_on_splits() runs
+    """
+    return summarize_runs(evaluate_on_splits(make_classifier, X, y, seeds, labels, pos_label,
+                                             test_size, normalize))
 
 def summarize_runs(runs):
     """Averages the metrics of several classification_summary() results.

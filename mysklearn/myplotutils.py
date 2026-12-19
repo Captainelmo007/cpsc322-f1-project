@@ -143,28 +143,6 @@ def line_chart(x_labels, series, title, xlabel, ylabel):
     plt.show()
 
 
-def distribution_chart(series, bins, title, xlabel, ylabel):
-    """Draws the distribution of each series as a percentage histogram outline (step line).
-
-    Args:
-        series(dict): {series name: list of numeric values}, at most 4 series
-        bins(list of float): The histogram bin edges
-        title(str): Chart title; xlabel(str), ylabel(str): axis titles
-    """
-    fig, ax = plt.subplots(figsize=(8, 4))
-    for s, (name, values) in enumerate(series.items()):
-        weights = [1 / len(values)] * len(values)
-        ax.hist(values, bins=bins, weights=weights, histtype="step", linewidth=2,
-                color=SERIES[s], label=name)
-    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
-    ax.set_title(title)
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel(ylabel)
-    ax.legend(loc="upper right")
-    fig.tight_layout()
-    plt.show()
-
-
 def print_table(header, rows, float_digits=3):
     """Prints rows as an aligned text table (floats rounded to float_digits).
 

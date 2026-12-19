@@ -112,58 +112,6 @@ class MyDecisionTreeClassifier:
             if value_list[1] == instance[att_index]:
                 return self.tdidt_predict(value_list[2], instance)
         return myutils.most_common_label(myutils.count_leaf_labels(tree))
-    def print_decision_rules(self, attribute_names=None, class_name="class"):
-        """Prints the decision rules from the tree in the format
-        "IF att == val AND ... THEN class = label", one rule on each line.
-
-        Args:
-            attribute_names(list of str or None): A list of attribute names to use in the decision rules
-                (None if a list is not provided and the default attribute names based on indexes
-                (e.g. "att0", "att1", ...) should be used).
-            class_name(str): A string to use for the class name in the decision rules
-                ("class" if a string is not provided and the default name "class" should be used).
-        """
-        self.print_rules_helper(self.tree, [], attribute_names, class_name)
-
-    def print_rules_helper(self, tree, conditions, attribute_names, class_name):
-        """Recursively prints one rule for each path from this subtree down to a leaf.
-
-        Args:
-            tree(nested list): The current subtree
-            conditions(list of str): The "att == val" conditions on the path so far
-            attribute_names(list of str or None): Names to use instead of "att0", "att1", ...
-            class_name(str): The name to use for the class in the rules
-        """
-        if tree[0] == "Leaf":
-            print("IF " + " AND ".join(conditions) + " THEN " + class_name + " = " + str(tree[1]))
-            return
-        att = tree[1]
-        if attribute_names is None:
-            name = att
-        else:
-            name = attribute_names[self.header.index(att)]
-        for value_list in tree[2:]:
-            condition = name + " == " + str(value_list[1])
-            self.print_rules_helper(value_list[2], conditions + [condition], attribute_names, class_name)
-            
-    # BONUS method
-    def visualize_tree(self, dot_fname, pdf_fname, attribute_names=None):
-        """BONUS: Visualizes a tree via the open source Graphviz graph visualization package and
-        its DOT graph language (produces .dot and .pdf files).
-
-        Args:
-            dot_fname(str): The name of the .dot output file.
-            pdf_fname(str): The name of the .pdf output file generated from the .dot file.
-            attribute_names(list of str or None): A list of attribute names to use in the decision rules
-                (None if a list is not provided and the default attribute names based on indexes
-                (e.g. "att0", "att1", ...) should be used).
-
-        Notes:
-            Graphviz: https://graphviz.org/
-            DOT language: https://graphviz.org/doc/info/lang.html
-            You will need to install graphviz in the Docker container as shown in class to complete this method.
-        """
-        pass # TODO: (BONUS) fix this
 
     def tdidt(self, current_instances, available_attributes, parent_size):
         """Recursively builds a decision tree using the TDIDT algorithm.

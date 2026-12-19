@@ -63,49 +63,33 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
 ## How the project is organized
 
 ```
-.
-├── README.md
-├── requirements.txt
-├── technical_report.ipynb        technical report (data analysis, classification results, conclusion)
-├── proposal.ipynb                project proposal
-├── experiments.py                the experiments, in three stages: features (information gain, attribute
-│                                 subsets, grid position binning), tune (random forest N, M, F, 5 runs
-│                                 per setting), compare (all classifiers on the same 5 splits)
-├── mysklearn/                    our machine learning package
-│   ├── myclassifiers.py          MyRandomForestClassifier, MyDecisionTreeClassifier,
-│   │                             MyKNeighborsClassifier, MyNaiveBayesClassifier, MyDummyClassifier
-│   ├── myevaluation.py           stratified train/test split, bootstrap sampling, accuracy,
-│   │                             precision, recall, F1, confusion matrix
-│   ├── myutils.py                entropy and attribute selection, F1 data loading,
-│   │                             derived attributes, and discretization
-│   └── myplotutils.py            chart and table helpers for the report notebook
-├── test_myclassifiers.py         unit tests for the classifiers (incl. random forest)
-├── test_myevaluation.py          unit tests for the evaluation functions
-├── test_myutils.py               unit tests for the helper and discretization functions
-├── data/                         input dataset (the 7 Kaggle CSV files we use)
-└── results/                      output result files
-    ├── attribute_information_gain.csv, attribute_correlation.csv
-    ├── feature_selection.csv, binning_comparison.csv
-    ├── rf_tuning_runs.csv, rf_tuning_summary.csv, rf_best.json
-    └── knn_k_sweep.csv, classifier_comparison.csv
+technical_report.ipynb   technical report (data analysis, classification results, conclusion)
+proposal.ipynb           project proposal
+experiments.py           features (information gain, attribute subsets, binning), tune (random forest
+                         N, M, F), compare (all classifiers on the same 5 splits)
+mysklearn/               our ML package: myclassifiers (the 5 classifiers), myevaluation (split,
+                         bootstrap, metrics), myutils (entropy, data loading, discretization),
+                         myplotutils (report charts)
+test_*.py                unit tests for the three modules above
+data/                    the 7 Kaggle CSV files we use
+results/                 experiment output (CSV/JSON), read by the report notebook
 ```
 
 ### Attributes
 
-The decision tree and random forest use the four attributes marked "yes". Naive Bayes uses those four plus
-`qualifying_position` and `home_race` (6 attributes). kNN uses the seven numeric attributes: `grid`, `qualifying_position`,
-`constructor_standing`, `driver_age`, `year`, `round`, and `home_race`.
+Decision tree and random forest use four attributes, Naive Bayes six, and kNN the seven numeric ones
+(DT = decision tree, RF = random forest, NB = Naive Bayes).
 
-| Attribute | Source | Used |
+| Attribute | Source | Used by |
 |---|---|---|
-| `grid` | starting position (pit lane starts placed last) | yes |
-| `constructor` | team name | yes |
-| `constructor_standing` | team's championship position before the race | yes |
-| `driver_age` | race date minus driver's date of birth | yes |
-| `qualifying_position` | qualifying result | Naive Bayes and kNN only: 0.96 correlated with `grid` |
-| `home_race` | race information | Naive Bayes and kNN only: almost no information gain |
-| `year`, `round` | race information | kNN only: almost no information gain |
-| `circuit` | race information | dropped: almost no information gain |
+| `grid` | starting position (pit lane starts placed last) | DT, RF, NB, kNN |
+| `constructor` | team name | DT, RF, NB |
+| `constructor_standing` | team's championship position before the race | DT, RF, NB, kNN |
+| `driver_age` | race date minus driver's date of birth | DT, RF, NB, kNN |
+| `qualifying_position` | qualifying result | NB, kNN (0.96 correlated with `grid`) |
+| `home_race` | race information | NB, kNN (almost no information gain) |
+| `year`, `round` | race information | kNN only (almost no information gain) |
+| `circuit` | race information | none (almost no information gain) |
 
 ### Random forest
 

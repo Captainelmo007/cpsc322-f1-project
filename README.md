@@ -51,10 +51,10 @@ pip install -r requirements.txt
 pytest
 
 # 4. run the experiments (writes the results to results/)
-python experiments.py           # all three stages in order, ~25 minutes
-python experiments.py features  # ~3 minutes: attribute selection and binning
-python experiments.py tune      # ~20 minutes: random forest N, M, F
-python experiments.py compare   # ~3 minutes: all classifiers (needs the best N, M, F saved by tune)
+python experiments.py           # all three stages in order, ~12 minutes
+python experiments.py features  # ~2.5 minutes: attribute selection and binning
+python experiments.py tune      # ~7 minutes: random forest N, M, F
+python experiments.py compare   # ~2 minutes: all classifiers (needs the best N, M, F saved by tune)
 ```
 
 The results in `results/` are already included, so the notebook can be read without rerunning anything.
@@ -87,7 +87,7 @@ To rerun the notebook itself (about 10 seconds, it reads `results/`): `jupyter n
     ├── attribute_information_gain.csv, attribute_correlation.csv
     ├── feature_selection.csv, binning_comparison.csv
     ├── rf_tuning_runs.csv, rf_tuning_summary.csv, rf_best.json
-    └── knn_k_sweep.csv, classifier_comparison.csv, confusion_matrices.txt
+    └── knn_k_sweep.csv, classifier_comparison.csv
 ```
 
 ### Attributes

@@ -3,26 +3,12 @@ Programmers: Alex Nguyen and Tommy Snycerski
 Class: CPSC 322
 Final Project: F1 Podium Prediction
 Date: 12/14/2026
-Description: All the experiments for podium prediction, run as three stages in this order.
-    Every evaluation averages 5 random stratified splits (1/3 test set, seeds 0-4).
-    1. features: feature selection and discretization.
-        - Information gain of each (discretized) attribute on the whole dataset.
-        - Correlation between the numeric attributes (finds redundant attributes).
-        - Attribute subsets: decision tree, Naive Bayes, random forest, and kNN on each.
-        - Discretization: three ways of binning grid position, on the selected attributes.
-    2. tune: tunes MyRandomForestClassifier's N (trees generated), M (trees kept), and
-        F (random attributes per node) on the selected F1 attributes, and compares it with
-        a single normal decision tree on the same splits. For each run and F, the N trees
-        are built once and every M <= N is selected from them
-        (MyRandomForestClassifier.select_best_trees), so M values share the same trees.
-    3. compare: compares Dummy (always the most frequent class, the baseline), kNN (all 7
-        numeric attributes, min-max normalized, k chosen from a sweep), Naive Bayes (the 4
-        selected attributes plus qualifying position and home race), a single decision
-        tree, and the random forest with the best N, M, F from the tune stage (both on the
-        4 selected attributes). Accuracy alone is misleading here (always predicting "no
-        podium" is about 86% accurate), so podium precision, recall, and F1 are reported too.
+Description: All the experiments for podium prediction, run as three stages in this order:
+    features (feature selection and discretization), tune (the random forest's N, M, F),
+    and compare (all the classifiers). Every evaluation averages 5 random stratified
+    splits (1/3 test set, seeds 0-4).
 Usage: python experiments.py [features] [tune] [compare]   (no arguments runs all three;
-    writes CSV, JSON, and text files to results/; "compare" needs "tune" to have run first)
+    writes to results/; "compare" needs "tune" to have run first)
 """
 import functools
 import json
@@ -94,21 +80,21 @@ CLASSIFIERS = {"decision tree": MyDecisionTreeClassifier,
 
 def run_job(job):
     """Evaluates one (classifier, dataset) job. Runs in a worker process."""
-    make, X, y, normalize = job[3:]
+    make, X, y, normalize = job[2:]
     return evaluate(make, X, y, normalize=normalize)
 
 
 def subset_jobs(instances):
     """One job per (attribute subset, classifier):
-    (heading, csv prefix, classifier name, make classifier, X, y, normalize)."""
+    (csv prefix, classifier name, make classifier, X, y, normalize)."""
     jobs = []
     for name, subset in SUBSETS.items():
         X, y = myutils.build_f1_dataset(instances, subset)
         for clf_name, make in CLASSIFIERS.items():
-            jobs.append((name, [name, " ".join(subset)], clf_name, make, X, y, False))
+            jobs.append(([name, " ".join(subset)], clf_name, make, X, y, False))
         numeric = [att for att in subset if att in myutils.F1_NUMERIC_ATTRIBUTES]
         X_num, y_num = myutils.build_f1_dataset(instances, numeric, discretize=False)
-        jobs.append((name, [name, " ".join(subset)], f"knn (k={KNN_K}, numeric attributes only)",
+        jobs.append(([name, " ".join(subset)], f"knn (k={KNN_K}, numeric attributes only)",
                      functools.partial(MyKNeighborsClassifier, KNN_K), X_num, y_num, True))
     return jobs
 
@@ -120,28 +106,19 @@ def binning_jobs(instances):
         X, y = myutils.build_f1_dataset(instances, myutils.F1_SELECTED_ATTRIBUTES,
                                         position_scheme=scheme)
         for clf_name, make in CLASSIFIERS.items():
-            jobs.append((f"{scheme} ({description})", [scheme, description], clf_name,
-                         make, X, y, False))
+            jobs.append(([scheme, description], clf_name, make, X, y, False))
     return jobs
 
 
-def report(jobs, summaries, path, header):
-    """Prints each job's accuracy / F1 (grouped under its heading) and writes all metrics to a CSV."""
-    rows = []
-    last_heading = None
-    for (heading, prefix, clf_name, *_), summary in zip(jobs, summaries):
-        if heading != last_heading:
-            print(f"  {heading}")
-            last_heading = heading
-        print(f"    {clf_name:<40}{summary['accuracy']:.3f} / {summary['f1']:.3f}")
-        rows.append(prefix + [clf_name] + metric_values(summary))
+def write_results(jobs, summaries, path, header):
+    """Writes each job's metrics to a CSV (its csv prefix, classifier name, then the metrics)."""
+    rows = [prefix + [clf_name] + metric_values(summary)
+            for (prefix, clf_name, *_), summary in zip(jobs, summaries)]
     myutils.write_csv(path, header + METRIC_HEADER, rows)
 
 
 def features():
     instances = myutils.load_f1_instances()
-    print(f"{len(instances)} instances, podium rate "
-          f"{sum(inst['podium'] == 'yes' for inst in instances) / len(instances):.3f}\n")
 
     # information gain of each attribute
     X, y = myutils.build_f1_dataset(instances, myutils.F1_ATTRIBUTES)
@@ -150,10 +127,6 @@ def features():
     myutils.write_csv("results/attribute_information_gain.csv",
                       ["attribute", "information_gain", "n_values"],
                       [[att, gain, n_values] for gain, att, n_values in gains])
-    print("INFORMATION GAIN (entropy of podium = "
-          f"{myutils.compute_entropy([[label] for label in y]):.3f})")
-    for gain, att, n_values in gains:
-        print(f"  {att:<24}{gain:.4f}   ({n_values} values)")
 
     # correlation between the numeric attributes (raw values)
     atts = myutils.F1_NUMERIC_ATTRIBUTES
@@ -161,25 +134,19 @@ def features():
     corr = np.corrcoef(np.array(X_numeric, dtype=float).T)
     myutils.write_csv("results/attribute_correlation.csv", ["attribute"] + atts,
                       [[att] + [float(v) for v in corr[i]] for i, att in enumerate(atts)])
-    print(f"\nCORRELATION grid vs qualifying_position: {corr[0][1]:.3f}")
 
     # attribute subsets and grid position binning. Every (dataset, classifier) evaluation
-    # is independent, so they all run in parallel; the results come back in order and are
-    # reported section by section
+    # is independent, so they all run in parallel (the results come back in order)
     jobs3, jobs4 = subset_jobs(instances), binning_jobs(instances)
     with ProcessPoolExecutor() as pool:
         summaries3 = pool.map(run_job, jobs3)
         summaries4 = pool.map(run_job, jobs4)
+        write_results(jobs3, summaries3, "results/feature_selection.csv",
+                      ["subset", "attributes", "classifier"])
+        write_results(jobs4, summaries4, "results/binning_comparison.csv",
+                      ["grid_bins", "description", "classifier"])
 
-        print("\nATTRIBUTE SUBSETS (mean accuracy / podium F1 over 5 splits)")
-        report(jobs3, summaries3, "results/feature_selection.csv",
-               ["subset", "attributes", "classifier"])
-
-        print("\nGRID POSITION BINS on the selected attributes (mean accuracy / podium F1)")
-        report(jobs4, summaries4, "results/binning_comparison.csv",
-               ["grid_bins", "description", "classifier"])
-
-    print("\nwrote results/attribute_information_gain.csv, attribute_correlation.csv, "
+    print("wrote results/attribute_information_gain.csv, attribute_correlation.csv, "
           "feature_selection.csv, binning_comparison.csv")
 
 
@@ -187,13 +154,38 @@ def features():
 # 2. tune
 # ---------------------------------------------------------------------------------------
 
+def tune_task(task):
+    """All the forests (every N, and every M <= N) for one split and one F.
+    Runs in a worker process. Returns {(N, M, F): classification summary}."""
+    seed, F, X, y = task
+    X_train, X_test, y_train, y_test = myevaluation.stratified_train_test_split(
+        X, y, random_state=seed)
+    summaries = {}
+    for N in N_VALUES:
+        rf_clf = MyRandomForestClassifier(N=N, M=N, F=F, random_state=seed)
+        rf_clf.fit(X_train, y_train)
+        for M in sorted({m for m in M_VALUES if m <= N} | {N}):
+            rf_clf.select_best_trees(M)
+            summaries[(N, M, F)] = myevaluation.classification_summary(
+                y_test, rf_clf.predict(X_test), LABELS, "yes")
+    return summaries
+
+
 def tune():
     instances = myutils.load_f1_instances()
     X, y = myutils.build_f1_dataset(instances, myutils.F1_SELECTED_ATTRIBUTES)
-    print(f"attributes: {myutils.F1_SELECTED_ATTRIBUTES}")
-    print(f"N {N_VALUES}, M {M_VALUES} (and M = N), F {F_VALUES}, {len(SEEDS)} runs each\n")
 
+    # every (split, F) task is independent, so they run in parallel; the results come back
+    # in order, so each setting's runs are listed in split order
     runs = {} # (N, M, F) -> list of classification summaries
+    tasks = [(seed, F, X, y) for seed in SEEDS for F in F_VALUES]
+    with ProcessPoolExecutor() as pool:
+        for (seed, F, *_), summaries in zip(tasks, pool.map(tune_task, tasks)):
+            for setting, summary in summaries.items():
+                runs.setdefault(setting, []).append(summary)
+            print(f"  run {seed + 1}/{len(SEEDS)}, F = {F} done")
+
+    # a single normal decision tree on the same splits
     tree_runs = []
     for seed in SEEDS:
         X_train, X_test, y_train, y_test = myevaluation.stratified_train_test_split(
@@ -202,16 +194,6 @@ def tune():
         tree_clf.fit(X_train, y_train)
         tree_runs.append(myevaluation.classification_summary(
             y_test, tree_clf.predict(X_test), LABELS, "yes"))
-        for F in F_VALUES:
-            for N in N_VALUES:
-                rf_clf = MyRandomForestClassifier(N=N, M=N, F=F, random_state=seed)
-                rf_clf.fit(X_train, y_train)
-                for M in sorted({m for m in M_VALUES if m <= N} | {N}):
-                    rf_clf.select_best_trees(M)
-                    summary = myevaluation.classification_summary(
-                        y_test, rf_clf.predict(X_test), LABELS, "yes")
-                    runs.setdefault((N, M, F), []).append(summary)
-            print(f"  run {seed + 1}/{len(SEEDS)}, F = {F} done")
 
     # every run of every setting
     rows = []
@@ -240,17 +222,7 @@ def tune():
                    "decision_tree": tree_summary, "confusion_matrix_labels": LABELS},
                   outfile, indent=2)
 
-    print("\nTOP 10 SETTINGS (mean over 5 runs)")
-    print(f"  {'N':>4}{'M':>5}{'F':>3}{'accuracy':>10}{'std':>7}{'prec':>7}{'recall':>8}{'F1':>7}")
-    for (N, M, F), s in ranked[:10]:
-        print(f"  {N:>4}{M:>5}{F:>3}{s['accuracy']:>10.3f}{s['accuracy_std']:>7.3f}"
-              f"{s['precision']:>7.3f}{s['recall']:>8.3f}{s['f1']:>7.3f}")
-    print(f"\nsingle decision tree: accuracy {tree_summary['accuracy']:.3f}, "
-          f"podium F1 {tree_summary['f1']:.3f}")
-    print(f"best forest confusion matrix (summed over 5 runs, rows = actual {LABELS}):")
-    for label, row in zip(LABELS, best["confusion_matrix"]):
-        print(f"  {label:>4} {row}")
-    print("\nwrote results/rf_tuning_runs.csv, rf_tuning_summary.csv, rf_best.json")
+    print("wrote results/rf_tuning_runs.csv, rf_tuning_summary.csv, rf_best.json")
 
 
 # ---------------------------------------------------------------------------------------
@@ -264,16 +236,10 @@ def compare():
     X, y = myutils.build_f1_dataset(instances, myutils.F1_SELECTED_ATTRIBUTES)
     X_bayes, _ = myutils.build_f1_dataset(instances, myutils.F1_NAIVE_BAYES_ATTRIBUTES)
     X_numeric, _ = myutils.build_f1_dataset(instances, myutils.F1_KNN_ATTRIBUTES, discretize=False)
-    print(f"decision tree and random forest: {myutils.F1_SELECTED_ATTRIBUTES}")
-    print(f"Naive Bayes:                     {myutils.F1_NAIVE_BAYES_ATTRIBUTES}")
-    print(f"kNN:                             {myutils.F1_KNN_ATTRIBUTES}\n")
 
     # kNN: choose k
-    print("kNN k SWEEP (mean accuracy / podium F1)")
-    k_results = {}
-    for k in K_VALUES:
-        k_results[k] = evaluate(lambda k=k: MyKNeighborsClassifier(k), X_numeric, y, normalize=True)
-        print(f"  k = {k:<4}{k_results[k]['accuracy']:.3f} / {k_results[k]['f1']:.3f}")
+    k_results = {k: evaluate(lambda k=k: MyKNeighborsClassifier(k), X_numeric, y, normalize=True)
+                 for k in K_VALUES}
     myutils.write_csv("results/knn_k_sweep.csv", ["k"] + METRIC_HEADER,
                       [[k] + metric_values(s) for k, s in k_results.items()])
     best_k = max(K_VALUES, key=lambda k: (round(k_results[k]["accuracy"], 4), k_results[k]["f1"]))
@@ -295,27 +261,7 @@ def compare():
                       ["classifier"] + METRIC_HEADER + ["tp", "fn", "fp", "tn"],
                       [[name] + metric_values(s) + s["confusion_matrix"][0] + s["confusion_matrix"][1]
                        for name, s in results.items()])
-    lines = ["Confusion matrices summed over 5 random stratified splits "
-             f"({sum(sum(row) for row in results['Decision tree']['confusion_matrix'])} "
-             "test predictions in total).",
-             "Rows = actual class, columns = predicted class.", ""]
-    for name, s in results.items():
-        (tp, fn), (fp, tn) = s["confusion_matrix"]
-        lines += [name,
-                  f"{'':>14}{'pred yes':>10}{'pred no':>10}",
-                  f"{'actual yes':>14}{tp:>10}{fn:>10}",
-                  f"{'actual no':>14}{fp:>10}{tn:>10}",
-                  f"accuracy {s['accuracy']:.3f}, podium precision {s['precision']:.3f}, "
-                  f"recall {s['recall']:.3f}, F1 {s['f1']:.3f}", ""]
-    with open("results/confusion_matrices.txt", "w", encoding="utf-8") as outfile:
-        outfile.write("\n".join(lines))
-
-    print("\nCLASSIFIER COMPARISON (mean over 5 runs)")
-    print(f"  {'classifier':<36}{'accuracy':>9}{'std':>7}{'prec':>7}{'recall':>8}{'F1':>7}")
-    for name, s in results.items():
-        print(f"  {name:<36}{s['accuracy']:>9.3f}{s['accuracy_std']:>7.3f}"
-              f"{s['precision']:>7.3f}{s['recall']:>8.3f}{s['f1']:>7.3f}")
-    print("\nwrote results/knn_k_sweep.csv, classifier_comparison.csv, confusion_matrices.txt")
+    print("wrote results/knn_k_sweep.csv, classifier_comparison.csv")
 
 
 STAGES = {"features": features, "tune": tune, "compare": compare}
@@ -330,7 +276,6 @@ def main():
     for name in names:
         print(f"===== {name} =====")
         STAGES[name]()
-        print()
 
 
 if __name__ == "__main__":
